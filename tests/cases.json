@@ -722,6 +722,69 @@
         "E",
         "f"
       ]
+    },
+    {
+      "about": "In a year, the latest month first: `month` (a macro, a number, or a name), else that of `date`, else that of the arXiv number, when its year is the entry's; those without a month after",
+      "entries": {
+        "a": "@article{a, year = {1998}}",
+        "b": "@article{b, year = {1998}, month = jan}",
+        "c": "@article{c, year = {1998}, month = {11}}",
+        "d": "@article{d, year = {1998}, eprint = {hep-th/9711200}}",
+        "e": "@article{e, year = {1998}, eprint = {hep-th/9802150}}",
+        "f": "@article{f, date = {1998-06-15}}",
+        "g": "@article{g, year = {1998}, month = {July}}",
+        "h": "@article{h, year = {1999}}",
+        "i": "@article{i, year = {2024}, eprint = {2403.12345}}",
+        "j": "@article{j, year = {2024}, month = dec, eprint = {2403.12346}}"
+      },
+      "year": [
+        "j",
+        "i",
+        "h",
+        "c",
+        "g",
+        "f",
+        "e",
+        "b",
+        "a",
+        "d"
+      ],
+      "title": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j"
+      ],
+      "author": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j"
+      ],
+      "key": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g",
+        "h",
+        "i",
+        "j"
+      ]
     }
   ],
   "rename_tag": [

@@ -315,6 +315,29 @@ struct Entry: Equatable {
 
     var year: String? { bib.get("year") ?? bib.get("date").map { String($0.prefix(4)) } }
 
+    /// The month of its year, 1 to 12: `month` (`jun`, `6`, `June`), else that of `date`, else
+    /// that of the arXiv number (`2403.12345`, `hep-th/9711200`), when its year is the entry's
+    var month: Int? {
+        let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+        guard let year = year.map({ String($0.prefix { $0.isASCII && $0.isNumber }) }) else { return nil }
+        func named(_ m: some StringProtocol) -> Int? {
+            let m = m.lowercased()
+            let month = Int(m) ?? months.firstIndex { m.hasPrefix($0) }.map { $0 + 1 }
+            return month.flatMap { (1...12).contains($0) ? $0 : nil }
+        }
+        if let m = bib.get("month").flatMap(named) { return m }
+        if let date = bib.get("date"), date.count >= 7, date.prefix(4) == year,
+            let m = named(date.dropFirst(5).prefix(2))
+        {
+            return m
+        }
+        guard let eprint = bib.get("eprint"),
+            let last = eprint.split(whereSeparator: { $0 == "/" || $0 == ":" }).last,
+            last.count >= 4, let yy = Int(last.prefix(2))
+        else { return nil }
+        return String((yy >= 91 ? 1900 : 2000) + yy) == year ? named(last.dropFirst(2).prefix(2)) : nil
+    }
+
     /// What finding looks in, folded: the title, the names, the key, the journal, the year, the
     /// tags, and the note
     var searchText: String {
@@ -411,10 +434,12 @@ enum Order: String, CaseIterable, Identifiable {
     }
 }
 
-/// What an entry is sorted by, in an order: whether it lacks it, its year, or its text, folded
+/// What an entry is sorted by, in an order: whether it lacks it, its year and month, or its
+/// text, folded
 struct SortKey {
     let missing: Bool
     let year: Int
+    let month: Int
     let text: String
     let key: String
 
@@ -434,13 +459,15 @@ struct SortKey {
         case .key: missing = false
         }
         self.year = year ?? 0
+        month = order == .year ? entry.month ?? 0 : 0
         self.text = text ?? ""
     }
 
-    /// Without it last, then newest first, then by text in code points, then by key
+    /// Without it last, then newest first, then the latest month first, then by text in code points, then by key
     static func < (a: SortKey, b: SortKey) -> Bool {
         if a.missing != b.missing { return !a.missing }
         if a.year != b.year { return a.year > b.year }
+        if a.month != b.month { return a.month > b.month }
         if !a.text.unicodeScalars.elementsEqual(b.text.unicodeScalars) {
             return a.text.unicodeScalars.lexicographicallyPrecedes(b.text.unicodeScalars) { $0.value < $1.value }
         }
@@ -448,8 +475,9 @@ struct SortKey {
     }
 }
 
-/// Sorts entries: by year, newest first; by title or by the first author's family name, folded; or
-/// by key. Entries without what they are sorted by go last; ties go by key
+/// Sorts entries: by year, newest first, and in a year by month, latest first; by title or by the
+/// first author's family name, folded; or by key. Entries without what they are sorted by go last;
+/// ties go by key
 func sortEntries(_ entries: [Entry], by order: Order) -> [Entry] {
     entries.map { (SortKey($0, order), $0) }.sorted { $0.0 < $1.0 }.map(\.1)
 }

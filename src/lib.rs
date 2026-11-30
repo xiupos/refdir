@@ -6,7 +6,7 @@ pub mod aux;
 pub mod fetch;
 
 use biblatex::{RawBibliography, RawChunk};
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::{fs, io};
@@ -204,6 +204,32 @@ impl Entry {
     pub fn year(&self) -> Option<String> {
         let date = self.bib.get("date").map(|d| d.chars().take(4).collect());
         self.bib.get("year").or(date)
+    }
+
+    /// The month of its year, 1 to 12: `month` (`jun`, `6`, `June`), else that of `date`, else
+    /// that of the arXiv number (`2403.12345`, `hep-th/9711200`), when its year is the entry's
+    pub fn month(&self) -> Option<u32> {
+        const MONTHS: [&str; 12] =
+            ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+        let year: String = self.year()?.chars().take_while(char::is_ascii_digit).collect();
+        let named = |m: String| {
+            let m = m.to_ascii_lowercase();
+            let month =
+                m.parse().ok().or_else(|| MONTHS.iter().position(|n| m.starts_with(n)).map(|i| i as u32 + 1));
+            month.filter(|m| (1..=12).contains(m))
+        };
+        let dated = || {
+            let date = self.bib.get("date")?;
+            (date.get(..4)? == year).then(|| named(date.get(5..7)?.to_owned())).flatten()
+        };
+        let eprint = || {
+            let e = self.bib.get("eprint")?;
+            let yymm = e.rsplit(['/', ':']).next()?.get(..4)?;
+            let yy: u32 = yymm.get(..2)?.parse().ok()?;
+            let century = if yy >= 91 { 1900 } else { 2000 };
+            ((century + yy).to_string() == year).then(|| named(yymm[2..].to_owned())).flatten()
+        };
+        self.bib.get("month").and_then(named).or_else(dated).or_else(eprint)
     }
 
     /// What finding looks in, folded: the title, the names, the key, the year, the journal, the
@@ -477,16 +503,17 @@ pub fn matches(text: &str, search: &str) -> bool {
     fold(search).split_whitespace().all(|w| text.contains(w))
 }
 
-/// Sorts entries: by year, newest first; by title or by the first author's family name, folded; or
-/// by key. Entries without what they are sorted by go last; ties go by key
+/// Sorts entries: by year, newest first, and in a year by month, latest first; by title or by the
+/// first author's family name, folded; or by key. Entries without what they are sorted by go last;
+/// ties go by key
 pub fn sort(entries: &mut [Entry], order: Order) {
     entries.sort_by_cached_key(|e| {
         let year = || e.year()?.split(|c: char| !c.is_ascii_digit()).next()?.parse::<i64>().ok();
-        let (year, text) = match order {
-            Order::Year => (year(), None),
-            Order::Title => (None, Some(fold(&e.title()))),
-            Order::Author => (None, e.first_family().map(|f| fold(&f))),
-            Order::Key => (None, None),
+        let (year, month, text) = match order {
+            Order::Year => (year(), e.month(), None),
+            Order::Title => (None, None, Some(fold(&e.title()))),
+            Order::Author => (None, None, e.first_family().map(|f| fold(&f))),
+            Order::Key => (None, None, None),
         };
         let missing = match order {
             Order::Year => year.is_none(),
@@ -496,6 +523,7 @@ pub fn sort(entries: &mut [Entry], order: Order) {
         (
             missing,
             -year.unwrap_or(0),
+            Reverse(month.unwrap_or(0)),
             text.unwrap_or_default(),
             e.key().to_ascii_lowercase(),
             e.key().to_owned(),
