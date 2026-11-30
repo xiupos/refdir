@@ -423,10 +423,10 @@ pub fn new_key(entries: &[Entry], folders: &[String], bib: &Bib) -> io::Result<S
     keys.into_iter().find(|k| !taken(k)).ok_or_else(|| invalid("no free key".into()))
 }
 
-/// An entry's files among the names in its folder: not `entry.bib`, not starting with `.`, by
-/// name
+/// An entry's files among the names in its folder: not `entry.bib`, not starting with `.` or
+/// ending with `~`, by name
 pub fn files(mut names: Vec<String>) -> Vec<String> {
-    names.retain(|n| n != ENTRY && !n.starts_with('.'));
+    names.retain(|n| n != ENTRY && !n.starts_with('.') && !n.ends_with('~'));
     names.sort_by(|a, b| by_name(a, b));
     names
 }
@@ -435,10 +435,10 @@ pub fn is_pdf(name: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(_, x)| x.eq_ignore_ascii_case("pdf"))
 }
 
-/// A file's name, without a leading `.`, or with `-2`, `-3`, … before its extension if one of
+/// A file's name, without a leading `.` or a trailing `~`, or with `-2`, `-3`, … before its extension if one of
 /// `taken` has it, ignoring ASCII case
 pub fn free_name(name: &str, taken: &[String]) -> String {
-    let name = name.trim_start_matches('.');
+    let name = name.trim_start_matches('.').trim_end_matches('~');
     let (stem, ext) = match name.rsplit_once('.') {
         Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
         _ => (name, String::new()),

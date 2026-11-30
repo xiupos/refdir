@@ -537,10 +537,10 @@ func tagCounts(_ entries: [Entry]) -> [TagCount] {
     return counts.sorted { byName($0.tag, $1.tag) }
 }
 
-/// An entry's files among the names in its folder: not `entry.bib`, not starting with `.`, by
-/// name
+/// An entry's files among the names in its folder: not `entry.bib`, not starting with `.` or
+/// ending with `~`, by name
 func refdirFiles(_ names: [String]) -> [String] {
-    names.filter { $0 != entryFile && !$0.hasPrefix(".") }.sorted(by: byName)
+    names.filter { $0 != entryFile && !$0.hasPrefix(".") && !$0.hasSuffix("~") }.sorted(by: byName)
 }
 
 func isPDF(_ name: String) -> Bool {
@@ -548,10 +548,11 @@ func isPDF(_ name: String) -> Bool {
     return name[name.index(after: dot)...].caseInsensitiveEquals("pdf")
 }
 
-/// A file's name, without a leading `.`, or with `-2`, `-3`, … before its extension if one of
-/// `taken` has it, ignoring ASCII case
+/// A file's name, without a leading `.` or a trailing `~`, or with `-2`, `-3`, … before its
+/// extension if one of `taken` has it, ignoring ASCII case
 func freeName(_ name: String, taken: [String]) -> String {
-    let name = String(name.drop { $0 == "." })
+    var name = String(name.drop { $0 == "." })
+    while name.hasSuffix("~") { name.removeLast() }
     var (stem, ext) = (name, "")
     if let dot = name.lastIndex(of: "."), dot != name.startIndex {
         (stem, ext) = (String(name[..<dot]), String(name[dot...]))

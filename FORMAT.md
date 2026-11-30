@@ -21,7 +21,8 @@ citation key, with one BibTeX entry in `entry.bib`:
   is in the namespace, which is the same ignoring ASCII case. Programs show the tags of each
   namespace together, under the namespace's name, the namespaces by name, before the tags in
   none; the tag itself is still the whole text.
-- **Files** are the other files in the entry's folder, but those whose names start with `.`.
+- **Files** are the other files in the entry's folder, but those whose names start with `.` or end with
+  `~`, as editors' backups (`entry.bib~`) do.
   They are ordered by name, ignoring ASCII case. **The PDF** is the first of them whose name
   ends with `.pdf`, ignoring ASCII case: what "read" opens, and what says the entry has its
   paper. Other files, such as an EPUB of the same paper, are kept beside it.

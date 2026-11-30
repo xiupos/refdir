@@ -568,7 +568,9 @@
       "names": [
         "entry.bib",
         "paper.epub",
-        ".paper.pdf.icloud"
+        ".paper.pdf.icloud",
+        "entry.bib~",
+        "paper.pdf~"
       ],
       "files": [
         "paper.epub"
@@ -608,6 +610,11 @@
       "taken": [],
       "name": ".hidden",
       "free": "hidden"
+    },
+    {
+      "taken": [],
+      "name": "notes.tex~",
+      "free": "notes.tex"
     },
     {
       "taken": [
