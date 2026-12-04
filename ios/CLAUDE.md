@@ -48,7 +48,7 @@ does it), no cache of responses, no TeX typeset in a web view.
 `#if os(Linux)`, run every section of `../spec/cases.json` as refdir's `tests/cases.rs` does, and what
 needs folders (reading, adding, writing, files) on a temporary folder.
 
-```bash
+```sh
 swiftc -parse-as-library Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test
 swiftc -parse-as-library -typecheck Sources/Core.swift Sources/Fetch.swift
 swiftc -frontend -parse Sources/App.swift Sources/Entry.swift   # syntax only

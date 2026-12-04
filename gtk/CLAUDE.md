@@ -89,7 +89,7 @@ Crates are renamed: `gtk` is gtk4 and `adw` is libadwaita.
 Run it on a virtual X server, so that it never touches the real screen. Needs
 `xorg-server-xvfb`, `xdotool`, ImageMagick, and the network.
 
-```bash
+```sh
 Xvfb :99 -screen 0 1400x900x24 -nolisten tcp &
 mkdir -p /tmp/rv/config/glib-2.0/settings /tmp/rv/lib
 printf "[net/xiupos/Refdir]\nfolder='/tmp/rv/lib'\n" > /tmp/rv/config/glib-2.0/settings/keyfile
