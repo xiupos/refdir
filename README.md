@@ -15,7 +15,7 @@ Papers come from [INSPIRE-HEP](https://inspirehep.net) by their arXiv number, DO
 link, or from doi.org for a DOI INSPIRE does not have; PDFs from arXiv. Anything else is added
 as BibTeX: a book's from its publisher, a `.bib` from another program.
 
-```
+```sh
 refdir add 1207.7214 Maldacena:1997re 10.1103/PhysRevD.49.6587 --pdf
 refdir add books.bib              # its entries, as they are; - reads standard input
 refdir bib main.aux > refs.bib    # adds from INSPIRE the cited keys the library lacks
@@ -41,7 +41,7 @@ GNOME Shell's search: an entry found there opens in the app.
 
 Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8.
 
-```
+```sh
 cargo build --release                       # both
 cargo build --release -p refdir             # the command only, without GTK
 cargo install --path refdir                 # the command, into ~/.cargo/bin
