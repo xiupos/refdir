@@ -1,4 +1,4 @@
-//! The rules of `FORMAT.md` that need folders, on libraries in temporary folders; the others are
+//! The rules of `spec/FORMAT.md` that need folders, on libraries in temporary folders; the others are
 //! `cases.json`
 
 use refdir::{Bib, ENTRY, Entry, Library};

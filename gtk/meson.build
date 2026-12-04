@@ -2,7 +2,8 @@ project('refdir', version: '0.2.0', license: 'MIT', meson_version: '>= 0.59')
 
 id = 'net.xiupos.Refdir'
 datadir = get_option('datadir')
-manifest = meson.project_source_root() / 'Cargo.toml'
+# The workspace at the top of the repository: the command's crate and the app's
+manifest = meson.project_source_root() / '..' / 'Cargo.toml'
 
 # Cargo builds the command and the app; Meson installs them
 cargo = find_program('cargo')
@@ -10,7 +11,7 @@ custom_target(
   'cargo-build',
   output: ['refdir', 'refdir-gtk'],
   command: [
-    cargo, 'build', '--release', '--manifest-path', manifest,
+    cargo, 'build', '--release', '--manifest-path', manifest, '--workspace',
     '--target-dir', meson.project_build_root() / 'target',
     '&&', 'cp', 'target' / 'release' / 'refdir', 'target' / 'release' / 'refdir-gtk', '@OUTDIR@',
   ],

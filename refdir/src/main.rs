@@ -1,4 +1,4 @@
-//! `refdir`: a library of references from the command line (`FORMAT.md`)
+//! `refdir`: a library of references from the command line (`spec/FORMAT.md`)
 
 use clap::{Parser, Subcommand};
 use refdir::{Bib, Entry, Library, fetch};

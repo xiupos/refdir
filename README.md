@@ -1,6 +1,13 @@
 # refdir
 
-A file-based reference library. Each entry is a folder, named by its citation key, with its BibTeX in `entry.bib` and its PDFs and other files beside it. There is no database: any program that reads a folder can read it, any sync can carry it, and the `refdir` command, its GNOME app, and [its iOS app](ios) open the same one. The format is [FORMAT.md](FORMAT.md), with its rules as examples in [tests/cases.json](tests/cases.json).
+A file-based reference library. Each entry is a folder, named by its citation key, with its BibTeX in `entry.bib` and its PDFs and other files beside it. There is no database: any program that reads a folder can read it, any sync can carry it, and the `refdir` command, its GNOME app, and its iOS app open the same one.
+
+| Folder | |
+|---|---|
+| [spec](spec) | The format ([FORMAT.md](spec/FORMAT.md)), with its rules as examples that every program runs ([cases.json](spec/cases.json)) |
+| [refdir](refdir) | The library and the `refdir` command (Rust) |
+| [gtk](gtk) | Refdir for GNOME (Rust, GTK 4, libadwaita) |
+| [ios](ios) | Refdir for iPhone and iPad (SwiftUI, Swift Playgrounds) |
 
 ## Usage
 
@@ -35,14 +42,16 @@ GNOME Shell's search: an entry found there opens in the app.
 Rust 1.88 or later. The app needs GTK 4.12 and libadwaita 1.8.
 
 ```
-cargo build --release                                     # both
-cargo build --release --no-default-features --features cli   # the command only
-meson setup build && meson compile -C build               # both, with the app's desktop files
-sudo meson install -C build --no-rebuild
+cargo build --release                       # both
+cargo build --release -p refdir             # the command only, without GTK
+cargo install --path refdir                 # the command, into ~/.cargo/bin
+meson setup gtk/build gtk && meson compile -C gtk/build   # both, with the app's desktop files
+sudo meson install -C gtk/build --no-rebuild
 ```
 
-With [just](https://just.systems), `just test` checks the crate and the iOS app against
-[tests/cases.json](tests/cases.json).
+With [just](https://just.systems), `just test` checks the crates and the iOS app against
+[spec/cases.json](spec/cases.json); `just --list` shows the rest. The iOS app's README says how
+to build it.
 
 ## License
 

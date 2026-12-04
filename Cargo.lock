@@ -947,16 +947,23 @@ version = "0.2.0"
 dependencies = [
  "biblatex",
  "clap",
- "gdk4-wayland",
- "gdk4-x11",
- "gtk4",
- "libadwaita",
- "relm4",
  "serde_json",
  "techxt",
  "tempfile",
  "unicode-normalization",
  "ureq",
+]
+
+[[package]]
+name = "refdir-gtk"
+version = "0.2.0"
+dependencies = [
+ "gdk4-wayland",
+ "gdk4-x11",
+ "gtk4",
+ "libadwaita",
+ "refdir",
+ "relm4",
 ]
 
 [[package]]
