@@ -3,7 +3,7 @@ name: Test
 on: [push, pull_request]
 
 jobs:
-  rust:
+  rust-test:
     runs-on: ubuntu-latest
     # Ubuntu's libadwaita is older than the app needs
     container: archlinux:latest
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: just rust-test
 
-  ios:
+  ios-test:
     runs-on: ubuntu-latest
     container: swift:latest
     steps:
@@ -21,7 +21,7 @@ jobs:
       - run: just ios-test
 
   # What the iPad builds: Xcode reads Playgrounds' manifest, which xtool cannot
-  playgrounds:
+  ios-xcode:
     runs-on: macos-latest
     steps:
       - run: brew install just
