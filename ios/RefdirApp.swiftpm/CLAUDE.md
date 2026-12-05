@@ -3,7 +3,7 @@
 SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It implements `../../spec/FORMAT.md` again, with `../../refdir/src/` as the rule where the format says nothing, and does what the GNOME app does in the platform's way. Reasons that do not depend on the platform: `../../refdir/CLAUDE.md`. Commands run from this folder.
 
 - Four files in `Sources/`, no subfolders. `Core.swift` is the format, Foundation only, with the tests; `Fetch.swift` the network. No browsing of INSPIRE, no response cache, no TeX in a web view.
-- Test on Linux; `xtool dev build` in `..` builds the whole app (needs xtool's iOS SDK, `xtool sdk install`); `just ios-xcode` builds this project as Playgrounds does, on macOS and in CI; the rest needs the iPad:
+- Test on Linux; build with `just ios-build` (xtool, Linux) or `just ios-xcode` (Xcode, macOS and CI); the rest needs the iPad:
 
   ```sh
   swiftc -parse-as-library Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test
@@ -43,4 +43,4 @@ SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It implements `../../sp
 
 ## Not verified
 
-Only on the iPad: that it builds (`appCategory: .reference`); the whole UI on iPhone and iPad; synced changes on becoming active; the dark and tinted icons (`appearances` in `Contents.json`); multi-line BibTeX pasted into the alert's field (if cut, adding needs a sheet with a `TextEditor`).
+Only on the iPad: the whole UI on iPhone and iPad; synced changes on becoming active; the dark and tinted icons (`appearances` in `Contents.json`); multi-line BibTeX pasted into the alert's field (if cut, adding needs a sheet with a `TextEditor`).
