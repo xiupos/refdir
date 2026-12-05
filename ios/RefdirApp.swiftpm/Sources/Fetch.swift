@@ -1,12 +1,11 @@
-// Papers as BibTeX from INSPIRE-HEP, or from doi.org for a DOI it does not have, and their PDFs
-// from arXiv. What it asks and how it reads the answers is Core's; this is only the network
+// The network only: what it asks and how it reads the answers is Core's
 
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
 
-/// A short sentence, shown as it is
+/// Shown as it is
 struct Failure: LocalizedError {
     let errorDescription: String?
 
@@ -16,7 +15,7 @@ struct Failure: LocalizedError {
 }
 
 enum Fetch {
-    /// The program and where to find it, as INSPIRE asks of its clients
+    /// As INSPIRE asks of its clients
     private static let userAgent: String = {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         return "Refdir/\(version) (iOS; https://github.com/xiupos/refdir)"
@@ -35,7 +34,7 @@ enum Fetch {
         return URLSession(configuration: config)
     }
 
-    /// The one paper an identifier finds: INSPIRE's BibTeX, or else, for a DOI, doi.org's
+    /// INSPIRE's, else doi.org's for a DOI
     static func find(_ id: String) async throws -> Bib {
         let q = inspireQuery(id)
         if let bib = try await inspire(q, id) { return bib }
@@ -43,7 +42,6 @@ enum Fetch {
         return try await fromDOI(doi)
     }
 
-    /// INSPIRE's one paper for a query, if it has one; `id` names it in errors
     private static func inspire(_ q: String, _ id: String) async throws -> Bib? {
         let url = URL(string: "https://inspirehep.net/api/literature?q=\(percentEncoded(q))&size=2&format=bibtex")!
         let found = try parse(await get(url))
@@ -51,7 +49,7 @@ enum Fetch {
         return found.first
     }
 
-    /// doi.org's BibTeX for a DOI, with its month as BibTeX's macro
+    /// Months as macros
     private static func fromDOI(_ doi: String) async throws -> Bib {
         let path = doi.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? doi
         guard let url = URL(string: "https://doi.org/\(path)") else { throw Failure("\(doi) is not a DOI.") }
@@ -61,7 +59,6 @@ enum Fetch {
         return normalizeMonths(bib)
     }
 
-    /// The entry's paper again from INSPIRE, by its arXiv number or DOI, as `keepingOwn` keeps it.
     /// Only INSPIRE's: doi.org's BibTeX may lack what the entry has
     static func again(_ entry: Entry) async throws -> Bib {
         guard let q = paperQuery(entry.bib) else { throw Failure("It has no arXiv number or DOI.") }
@@ -69,7 +66,7 @@ enum Fetch {
         return try keepingOwn(bib, of: entry)
     }
 
-    /// Downloads the entry's PDF from arXiv into its folder, as `<arXiv number>.pdf`
+    /// As `<arXiv number>.pdf`
     static func pdf(_ entry: Entry) async throws -> URL {
         guard let arxiv = entry.bib.get("eprint"),
               let url = URL(string: "https://arxiv.org/pdf/\(arxiv)") else { throw Failure("It has no arXiv number.") }
@@ -82,7 +79,7 @@ enum Fetch {
         try Bib.parse(String(decoding: data, as: UTF8.self))
     }
 
-    /// A response. Errors are short sentences naming the host; the details go to the console
+    /// Errors are short and name the host; details go to the console
     private static func get(_ url: URL, accept: String? = nil, session: URLSession = short) async throws -> Data {
         var request = URLRequest(url: url)
         if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }

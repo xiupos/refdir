@@ -1,5 +1,4 @@
-//! `refdir-gtk`: a library of references for GNOME, in three panes as GNOME's mail apps have them:
-//! the places (all entries, and each tag), the place's entries, and the entry chosen
+//! Three panes, as GNOME's mail apps have them: the places, the place's entries, the entry
 
 mod entry;
 mod preview;
@@ -27,9 +26,8 @@ relm4::new_stateless_action!(ExportAction, WindowActions, "export");
 relm4::new_stateless_action!(AboutAction, WindowActions, "about");
 relm4::new_stateless_action!(QuitAction, WindowActions, "quit");
 
-/// Opens a file in the app the user has for it, or shows it in its folder. Not through the portal,
-/// as `gtk::FileLauncher` would: the portal starts the app with `GIO_USE_VFS=local`, without GIO's
-/// metadata, where Papers keeps the page it was at
+/// Not `gtk::FileLauncher`: the portal starts the app with `GIO_USE_VFS=local`, without GIO's
+/// metadata, where Papers keeps its page
 pub fn open_file(path: &Path, in_folder: bool, parent: &impl IsA<gtk::Widget>) {
     let file = gio::File::for_path(path);
     if in_folder {
@@ -51,8 +49,7 @@ pub fn open_file(path: &Path, in_folder: bool, parent: &impl IsA<gtk::Widget>) {
     }
 }
 
-/// A menu that opens at the pointer on a right click, or on a long press with a finger. Kept by
-/// `widget`, which drops it with its children
+/// Opens on a right click or a long press. Kept by `widget`, which drops it with its children
 fn context_menu(widget: &impl IsA<gtk::Widget>) -> gtk::PopoverMenu {
     let menu = gtk::PopoverMenu::from_model(None::<&gio::MenuModel>);
     menu.set_parent(widget);
@@ -79,7 +76,6 @@ fn context_menu(widget: &impl IsA<gtk::Widget>) -> gtk::PopoverMenu {
     menu
 }
 
-/// A menu's sections of items, each a label, an action, and the action's text
 fn menu(sections: &[&[(&str, &str, &str)]]) -> gio::Menu {
     let menu = gio::Menu::new();
     for items in sections.iter().filter(|s| !s.is_empty()) {
@@ -95,33 +91,29 @@ fn menu(sections: &[&[(&str, &str, &str)]]) -> gio::Menu {
     menu
 }
 
-/// What a row of the list, or the entry pane, does with an entry
 #[derive(Debug, Clone, Copy)]
 pub enum RowAction {
     Read,
-    /// Puts it in the pane, and shows its PDF, or else its BibTeX, in the previewer, or hides that
+    /// Shows its PDF, or else its BibTeX, in the previewer, or hides it
     Preview,
     ShowInFiles,
     CopyKey,
     CopyBibtex,
-    /// Takes the tag of the place shown from it
+    /// The tag of the place shown
     RemoveFromTag,
     Trash,
 }
 
-/// A namespace as a heading: its first letter upper case
 fn capitalized(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
-/// `N entries`, or `1 entry`
 fn entries_count(n: usize) -> String {
     if n == 1 { "1 entry".into() } else { format!("{n} entries") }
 }
 
-/// The app's settings, by the schema `build.rs` compiles, which has this build's keys, while it is
-/// there; else by the installed one
+/// By the schema `build.rs` compiles while it is there, as it has this build's keys
 fn settings() -> gio::Settings {
     let installed = gio::SettingsSchemaSource::default();
     let built = gio::SettingsSchemaSource::from_directory(env!("SCHEMA_DIR"), installed.as_ref(), false).ok();
@@ -129,13 +121,12 @@ fn settings() -> gio::Settings {
     gio::Settings::new_full(&schema.expect("the app's settings schema"), None::<&gio::SettingsBackend>, None)
 }
 
-/// The library's folder: the setting, or else `$REFDIR`, as the command reads it
+/// The setting, else `$REFDIR`, as the command reads it
 fn folder(settings: &gio::Settings) -> Option<PathBuf> {
     let set = PathBuf::from(settings.string("folder").as_str());
     Some(set).filter(|f| !f.as_os_str().is_empty()).or_else(|| std::env::var_os("REFDIR").map(PathBuf::from))
 }
 
-/// A place of the sidebar: all entries, or a tag's, with how many entries it has
 struct PlaceRow {
     tag: Option<String>,
     count: usize,
@@ -145,14 +136,14 @@ struct PlaceRow {
 impl FactoryComponent for PlaceRow {
     type Init = (Option<String>, usize);
     type Input = ();
-    /// An entry dropped on a tag, by its key, and the tag
+    /// An entry's key dropped on the tag, and the tag
     type Output = (String, String);
     type CommandOutput = ();
     type ParentWidget = gtk::ListBox;
 
     view! {
         gtk::ListBoxRow {
-            // The row's group, for the sidebar's headings
+            // For the sidebar's headings
             set_widget_name: &match self.tag.as_deref().map(refdir::namespace) {
                 None => "all".into(),
                 Some(None) => "tag".into(),
@@ -194,7 +185,6 @@ impl FactoryComponent for PlaceRow {
     ) -> Self::Widgets {
         let widgets = view_output!();
         if let Some(tag) = &self.tag {
-            // An entry of the list dropped on a tag, as its key, is given the tag
             let target = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::COPY);
             let t = tag.clone();
             target.connect_drop(move |_, v, _, _| {
@@ -211,7 +201,7 @@ impl FactoryComponent for PlaceRow {
     }
 }
 
-/// An entry of the list, with what its row shows and what finding looks in, made once
+/// Made once: what its row shows and what finding looks in
 struct EntryItem {
     entry: Entry,
     title: String,
@@ -292,7 +282,7 @@ impl RelmListItem for EntryItem {
     }
 
     fn bind(&mut self, w: &mut EntryWidgets, root: &mut gtk::Box) {
-        // Named by its key, so that the space bar finds the row with the focus
+        // The space bar finds the focused row by its name, the key
         root.set_widget_name(self.entry.key());
         w.title.set_label(&self.title);
         w.subtitle.set_label(&self.subtitle);
@@ -316,7 +306,6 @@ impl RelmListItem for EntryItem {
     }
 }
 
-/// What the list shows: the place's entries that the field finds
 #[derive(Default)]
 struct Find {
     tag: Option<String>,
@@ -332,72 +321,57 @@ impl Find {
 struct App {
     settings: gio::Settings,
     folder: Option<PathBuf>,
-    /// The entries, with their files, as last read: a reload rebuilds the lists only if they changed
+    /// With their files, as last read: a reload rebuilds the lists only if they changed
     read: Vec<(Entry, Vec<String>)>,
     tags: Vec<(String, usize)>,
     find: Rc<RefCell<Find>>,
     places: FactoryVecDeque<PlaceRow>,
     list: TypedListView<EntryItem, gtk::SingleSelection>,
-    /// The entry pane's entry, by its folder
     shown: Option<(Controller<EntryPane>, PathBuf)>,
-    /// The folders watched, and their monitors: a change in one reloads the library
     watched: Vec<PathBuf>,
     monitors: Vec<gio::FileMonitor>,
-    /// Whether a read is due after changes on disk
+    /// A read is due after changes on disk
     reading: bool,
     previewer: Option<preview::Previewer>,
-    /// Remove from Tag, of the rows' menus: enabled, and shown, only in a tag's place
+    /// Enabled, and shown, only in a tag's place
     untag: Option<gio::SimpleAction>,
 }
 
 #[derive(Debug)]
 enum Msg {
     Reload,
-    /// Something changed on disk: the library is read once the changes stop for a moment, not for
-    /// each, as renaming a tag writes many files
+    /// Read once the changes stop for a moment: renaming a tag writes many files
     Changed,
-    /// From a row's menu: what to do with an entry, by its key
     Row(RowAction, String),
-    /// From a tag's menu: ask for its new name, or whether to remove it
     RenameTag(String),
     RemoveTag(String),
-    /// Renames a tag in every entry that has it, or removes it if the new name is empty
     Retag(String, String),
-    /// Gives an entry, by its key, a tag: one dropped on the tag
     Tag(String, String),
-    /// Moves an entry's folder back from the trash
     Untrash(PathBuf),
     ChooseFolder,
-    /// The folder in the settings changed
     Folder,
-    /// The order in the settings changed
     Sort,
     About,
     Toast(String),
-    /// A row of the sidebar: all entries, then the tags
     Place(usize),
     OpenTag(String),
-    /// The field's text
     Filter(String),
-    /// A row of the list, by its place in what is shown
+    /// By its place in what is shown
     Open(u32),
-    /// Opens the entry before or after the one shown (-1, 1: the previewer's arrow keys), and
-    /// previews it
+    /// -1 or 1, the previewer's arrow keys; previews it too
     Step(i32),
-    /// An entry, by its key, and the words to search for: from GNOME Shell's search
+    /// From GNOME Shell's search
     ShowEntry(String),
     Search(String),
     Export,
     Exported(PathBuf),
     FocusSearch,
     Add,
-    /// What the user typed or pasted to add: an identifier, or BibTeX
     Fetch(String),
 }
 
 #[derive(Debug)]
 enum Cmd {
-    /// The paper found, or the entries of the BibTeX pasted
     Fetched(Result<Vec<Bib>, String>),
 }
 
@@ -406,7 +380,6 @@ impl App {
         self.read.iter().map(|(e, _)| e)
     }
 
-    /// The list's page: no folder, no entries, none found, or the list
     fn page(&self) -> &'static str {
         let find = self.find.borrow();
         match () {
@@ -417,14 +390,13 @@ impl App {
         }
     }
 
-    /// Where an entry is in what the list shows
     fn shown_at(&self, dir: &Path) -> u32 {
         let shown = self.list.selection_model.n_items();
         let at = (0..shown).find(|&p| self.list.get_visible(p).is_some_and(|e| e.borrow().entry.dir == dir));
         at.unwrap_or(gtk::INVALID_LIST_POSITION)
     }
 
-    /// Reads the folder, and rebuilds the lists only if it changed, or if `force`
+    /// Rebuilds the lists only if it changed, or if `force`
     fn reload(&mut self, widgets: &AppWidgets, sender: &ComponentSender<Self>, force: bool) {
         self.watch(sender);
         let mut library = self.folder.as_deref().and_then(|f| Library::read(f).ok()).unwrap_or_default();
@@ -437,7 +409,6 @@ impl App {
                 (e, files)
             })
             .collect();
-        // Entries that have become unreadable
         for (dir, e) in &library.unreadable {
             if let Some(entry) = self.entries().find(|entry| entry.dir == *dir) {
                 toast(&widgets.toasts, &format!("{} cannot be read: {e}", entry.key()));
@@ -482,8 +453,7 @@ impl App {
         }
     }
 
-    /// Watches the library's folder and every folder in it, if they are not watched yet: an app
-    /// makes an entry's folder before its `entry.bib`, which the folder's monitor then sees
+    /// Every folder too: an app makes an entry's folder before its `entry.bib`
     fn watch(&mut self, sender: &ComponentSender<Self>) {
         let Some(folder) = &self.folder else { return self.monitors.clear() };
         let mut dirs = vec![folder.clone()];
@@ -555,14 +525,13 @@ impl App {
         }
     }
 
-    /// Shows an entry in the entry pane, unless it shows it already
-    /// Shows the entry in the pane, and goes to it where the pane goes over the list
+    /// Goes to it where the pane goes over the list
     fn open(&mut self, widgets: &AppWidgets, dir: &Path, sender: &ComponentSender<Self>) {
         self.put(widgets, dir, sender);
         widgets.inner.set_show_content(true);
     }
 
-    /// Shows the entry in the pane, and selects it, staying where the window is: for previews
+    /// Stays where the window is: for previews
     fn put(&mut self, widgets: &AppWidgets, dir: &Path, sender: &ComponentSender<Self>) {
         let Some(entry) = self.entries().find(|e| e.dir == dir).cloned() else { return };
         if self.shown.as_ref().is_none_or(|(_, shown)| shown != dir) {
@@ -610,7 +579,6 @@ fn placeholder() -> adw::ToolbarView {
     view
 }
 
-/// The orders, as choices of `win.sort`
 fn sort_menu() -> gio::Menu {
     let menu = gio::Menu::new();
     let labels = ["Newest First", "Title", "First Author", "Key"];
@@ -622,8 +590,7 @@ fn sort_menu() -> gio::Menu {
     menu
 }
 
-/// Moves back the item of the trash that was last at `path`, as Files restores it: GIO has no call
-/// of its own for it, and the trash is gvfs's `trash:///`
+/// As Files does it: GIO has no call for it, and the trash is gvfs's `trash:///`
 fn untrash(path: &Path) -> Result<(), String> {
     let none = gio::Cancellable::NONE;
     if path.exists() {
@@ -690,8 +657,7 @@ impl Component for App {
                                 #[local_ref]
                                 places -> gtk::ListBox {
                                     add_css_class: "navigation-sidebar",
-                                    // A heading over the first tag of each namespace, by its name, and of
-                                    // the tags in none
+                                    // A heading over the first tag of each namespace, and of the tags in none
                                     set_header_func: |row, before| {
                                         let group = |r: &gtk::ListBoxRow| r.widget_name().to_ascii_lowercase();
                                         let first = group(row) != "all" && before.is_none_or(|b| group(b) != group(row));
@@ -860,7 +826,6 @@ impl Component for App {
             }
         });
         model.list.view.add_controller(space);
-        // The window's size, as it was last
         for (key, property) in [
             ("window-width", "default-width"),
             ("window-height", "default-height"),
@@ -893,7 +858,7 @@ impl Component for App {
         // The order is the setting's own action, a choice of its values
         let group = actions.into_action_group();
         group.add_action(&model.settings.create_action("sort"));
-        // The rows' menus: their entry's key, or their tag
+        // Their target is the entry's key, or the tag
         type ToMsg = fn(String) -> Msg;
         let row_actions: [(&str, ToMsg); 9] = [
             ("entry-read", |k| Msg::Row(RowAction::Read, k)),
@@ -1160,7 +1125,6 @@ impl Component for App {
                 dialog.set_focus(Some(&field));
             }
             Msg::Fetch(id) => {
-                // BibTeX is added as it is
                 if id.trim_start().starts_with('@') {
                     let bibs = Bib::parse(&id).map_err(|e| e.to_string());
                     return self.update_cmd_with_view(widgets, Cmd::Fetched(bibs), sender.clone(), root);

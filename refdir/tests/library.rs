@@ -1,5 +1,4 @@
-//! The rules of `spec/FORMAT.md` that need folders, on libraries in temporary folders; the others are
-//! `cases.json`
+//! The rules that need folders; the others are in `cases.json`
 
 use refdir::{Bib, ENTRY, Entry, Library};
 use std::fs;

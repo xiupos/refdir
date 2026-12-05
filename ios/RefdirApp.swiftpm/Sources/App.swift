@@ -1,6 +1,3 @@
-// The app: the library's state (`Store`), the folder and its bookmark, the places, the list,
-// adding, exporting, and the entries in Spotlight
-
 import CoreSpotlight
 import PDFKit
 import SwiftUI
@@ -20,16 +17,14 @@ struct RefdirApp: App {
 
 // MARK: - The store
 
-/// An entry's row in the list, made when the library is read: the title is TeX made plain, and
-/// its PDF is found in its folder
+/// Made when the library is read: the title made plain, the PDF found
 struct Row: Identifiable {
     let entry: Entry
     let title: String
     let subtitle: String
     let pdf: URL?
-    /// What finding looks in, folded
+    /// Folded
     let text: String
-    /// What it is sorted by, in each order
     let sortKeys: [Order: SortKey]
     var id: String { entry.key }
 
@@ -43,16 +38,15 @@ struct Row: Identifiable {
     }
 }
 
-/// The library folder, as last read. One for the app. Every change to the folder reads it again
-/// after, off the main thread
+/// One for the app. Every change reads the folder again after, off the main thread
 @MainActor
 @Observable
 final class Store {
-    /// The chosen folder, while the app has access to it
+    /// While the app has access to it
     private(set) var folder: URL?
     /// In `order`
     private(set) var rows: [Row] = []
-    /// How the list is sorted, kept for the next time
+    /// Kept for the next time
     var order: Order {
         didSet {
             UserDefaults.standard.set(order.rawValue, forKey: "order")
@@ -60,14 +54,13 @@ final class Store {
         }
     }
     private(set) var tags: [TagCount] = []
-    /// The folders with an `entry.bib` that cannot be read
+    /// Folders whose `entry.bib` cannot be read
     private(set) var unreadable = 0
     /// Shown in an alert
     var error: String?
-    /// Whether the folder picker is shown
     var choosingFolder = false
 
-    /// Counts the reads begun: one overtaken by a newer one is dropped
+    /// Reads begun: one overtaken by a newer one is dropped
     private var started = 0
 
     init() {
@@ -82,7 +75,6 @@ final class Store {
         }
     }
 
-    /// Opens a folder the user chose, in place of the current one
     func choose(_ url: URL) {
         folder?.stopAccessingSecurityScopedResource()
         rows = []
@@ -100,7 +92,6 @@ final class Store {
         }
     }
 
-    /// Reads the folder again
     func reload() async {
         guard let folder else { return }
         started += 1
@@ -124,8 +115,7 @@ final class Store {
         }
     }
 
-    /// Puts the entries in Spotlight, in place of those before, so that the system's search finds
-    /// them by title, names, key, and tags
+    /// In place of those before: Spotlight finds them by title, names, key and tags
     private func index(_ rows: [Row]) {
         Task.detached {
             let items = rows.map { row in
@@ -145,17 +135,16 @@ final class Store {
         rows.sorted { $0.sortKeys[order]! < $1.sortKeys[order]! }
     }
 
-    /// Reads the folder again, without waiting for it
+    /// Without waiting
     func refresh() {
         Task { await reload() }
     }
 
-    /// The entry with a key, as last read
     func entry(_ key: String) -> Entry? {
         rows.first { $0.id == key }?.entry
     }
 
-    /// Does something to the folder, says why if it fails, and reads it again
+    /// Says why if it fails, and reads the folder again
     func change(_ what: String, _ change: () throws -> Void) {
         do {
             try change()
@@ -165,8 +154,7 @@ final class Store {
         refresh()
     }
 
-    /// Reads the entry from disk, changes it, and writes it if it changed, so that quick changes do
-    /// not undo each other
+    /// Reads `entry.bib` first, so that quick changes do not undo each other
     func edit(_ entry: Entry, _ edit: (inout Entry) -> Void) {
         change("the entry") {
             var current = try Entry.read(entry.dir)
@@ -176,8 +164,7 @@ final class Store {
         }
     }
 
-    /// Adds the paper an identifier finds, or the entries of BibTeX, as they are: what INSPIRE
-    /// and doi.org do not have. The key of the last added, or nil if none was
+    /// BibTeX is added as it is. The key of the last added, or nil
     func add(_ id: String) async -> String? {
         guard let folder else {
             choosingFolder = true
@@ -218,13 +205,12 @@ final class Store {
         }
     }
 
-    /// Deletes the entry's folder, with its files. iOS has no trash for the user's folders
+    /// iOS has no trash for the user's folders
     func delete(_ entry: Entry) {
         change("the entry") { try FileManager.default.removeItem(at: entry.dir) }
     }
 
-    /// Renames a tag in every entry that has it, or removes it if `new` is blank. A name some have
-    /// already merges the two
+    /// A blank `new` removes it; a name some have already merges the two
     func retag(_ old: String, _ new: String) {
         guard new.trimmed.isEmpty || isTag(new) else {
             error = "A tag cannot have a comma."
@@ -237,7 +223,7 @@ final class Store {
     }
 }
 
-/// Asks iCloud Drive for the `entry.bib`s not on the device, which it leaves as `.entry.bib.icloud`
+/// iCloud Drive leaves them as `.entry.bib.icloud`
 private func downloadEvicted(_ folder: URL) {
     let fm = FileManager.default
     for name in (try? fm.contentsOfDirectory(atPath: folder.path)) ?? [] where !name.hasPrefix(".") {
@@ -248,7 +234,6 @@ private func downloadEvicted(_ folder: URL) {
     }
 }
 
-/// A short message for a failed change of `what`
 private func message(_ error: Error, _ what: String) -> String {
     if error is CoreError || error is Failure { return error.localizedDescription }
     if let error = error as? CocoaError, [.fileWriteNoPermission, .fileReadNoPermission].contains(error.code) {
@@ -259,7 +244,6 @@ private func message(_ error: Error, _ what: String) -> String {
 
 // MARK: - The window
 
-/// What the list shows: every entry, or a tag's
 enum Place: Hashable {
     case all
     case tag(String)
@@ -284,7 +268,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var place: Place? = .all
     @State private var selection: String?
-    /// The column shown where only one fits, as on an iPhone
+    /// Where only one fits, as on an iPhone
     @State private var column = NavigationSplitViewColumn.sidebar
 
     var body: some View {
@@ -323,25 +307,22 @@ struct RootView: View {
     }
 }
 
-/// A row of the places after All Entries: a heading, or a tag's place
+/// After All Entries: a heading, or a tag's place
 private struct PlaceItem: Identifiable {
     let id: String
     let heading: String?
     let tag: TagCount?
 }
 
-/// Every entry, then the tags
 private struct Places: View {
     @Environment(Store.self) private var store
     @Binding var place: Place?
     @State private var showingAbout = false
-    /// The tag being renamed, and its new name
     @State private var renaming: String?
     @State private var newName = ""
     @State private var removing: String?
 
-    /// The tags in the places' order (`byNamespace`), with a heading over each namespace's, by its
-    /// name with its first letter upper case, and over the others, "Tags"
+    /// In `byNamespace` order, with a heading over each namespace's and over the others ("Tags")
     private var tagItems: [PlaceItem] {
         var items: [PlaceItem] = []
         var last: String?
@@ -362,7 +343,7 @@ private struct Places: View {
         return items
     }
 
-    /// A tag's place: in a namespace, by its name there
+    /// In a namespace, by its name there
     private func tagRow(_ t: TagCount) -> some View {
         Label(namespace(t.tag)?.name ?? t.tag, systemImage: "tag")
             .badge(t.count)
@@ -377,7 +358,7 @@ private struct Places: View {
             }
     }
 
-    /// Entries of the list dropped on a tag, as their keys, are given the tag
+    /// Rows of the list dropped on a tag, as their keys, get the tag
     private func give(_ tag: String, _ keys: [String]) -> Bool {
         let entries = keys.compactMap { k in store.rows.first { $0.id == k }?.entry }
         for entry in entries {
@@ -450,7 +431,6 @@ private struct Places: View {
     }
 }
 
-/// A place's entries, found as the user types
 private struct EntryList: View {
     @Environment(Store.self) private var store
     let place: Place
@@ -462,8 +442,7 @@ private struct EntryList: View {
     @State private var reading: URL?
     @State private var deleting: Entry?
 
-    /// Dragged, a row is its PDF to other apps, and its key, seen only within the app, to a tag of
-    /// the places
+    /// Its PDF to other apps, and its key, within the app only, to a tag
     private func dragged(_ row: Row) -> NSItemProvider {
         let item = row.pdf.flatMap { NSItemProvider(contentsOf: $0) } ?? NSItemProvider()
         item.registerObject(row.entry.key as NSString, visibility: .ownProcess)
@@ -573,7 +552,7 @@ private struct EntryList: View {
     }
 }
 
-/// The menu of a row: what the entry's page does most, without opening it, as the key while writing
+/// What the entry's page does most, without opening it
 extension EntryList {
     @ViewBuilder
     func menu(_ row: Row) -> some View {
@@ -595,7 +574,7 @@ extension EntryList {
     }
 }
 
-/// A PDF's first page, made when the menu shows it: its body is not made before
+/// Made only when the menu shows it
 private struct FirstPage: View {
     let url: URL
 
@@ -635,7 +614,7 @@ private struct EntryRow: View {
     }
 }
 
-/// A `.bib`, written when it is shared
+/// Written when it is shared
 struct BibFile: Transferable {
     let name: String
     let text: String

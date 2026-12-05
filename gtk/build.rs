@@ -1,5 +1,4 @@
-//! Compiles the settings schema next to the build, where the app finds it first, as it has the keys
-//! of this build. Without it, the app uses the schema Meson installs
+//! Compiles the settings schema next to the build, where the app looks first; else it uses Meson's
 
 fn main() {
     let out = std::env::var("OUT_DIR").unwrap();

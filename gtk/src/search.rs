@@ -1,7 +1,5 @@
-//! GNOME Shell's search of the library (`refdir-gtk --search-provider`): a service of its own, which
-//! D-Bus starts when Shell searches and which ends when unused, so that searching never makes the
-//! window. A result is an entry, by its key. Choosing it shows it in the app, and "more" searches
-//! there: the app's actions `show-entry` and `search`, which D-Bus starts the app for
+//! GNOME Shell's search: a service of its own, so that searching never makes the window. A result
+//! is a key; choosing it, or "more", runs the app's action `show-entry` or `search`
 
 use gtk::{gio, glib, prelude::*};
 use refdir::{Entry, Library};
@@ -72,7 +70,6 @@ pub fn run() -> glib::ExitCode {
     app.run_with_args(&["refdir-gtk"])
 }
 
-/// Activates an action of the app, with a text
 fn app_action(connection: &gio::DBusConnection, action: &str, text: &str) {
     let params = (action, vec![text.to_variant()], HashMap::<String, glib::Variant>::new()).to_variant();
     let (bus, path, interface) = (super::APP_ID, "/net/xiupos/Refdir", "org.freedesktop.Application");
@@ -95,12 +92,11 @@ fn app_action(connection: &gio::DBusConnection, action: &str, text: &str) {
     );
 }
 
-/// The library in the app's folder; none if it has none, or cannot be read
+/// Empty if there is no folder or it cannot be read
 fn read() -> Library {
     super::folder(&super::settings()).and_then(|f| Library::read(&f).ok()).unwrap_or_default()
 }
 
-/// The keys of the entries that have every term, among `among` if given
 fn found(library: &Library, among: Option<&[String]>, terms: &[String]) -> Vec<String> {
     let search = terms.join(" ");
     let entries =
@@ -108,7 +104,6 @@ fn found(library: &Library, among: Option<&[String]>, terms: &[String]) -> Vec<S
     entries.filter(|e| e.matches(&search)).map(|e| e.key().to_owned()).collect()
 }
 
-/// What Shell shows of each result: the title, and the first author, the year, and the key
 fn metas(library: &Library, keys: &[String]) -> Vec<HashMap<String, glib::Variant>> {
     let meta = |e: &Entry| {
         let name = Some(e.title()).filter(|t| !t.is_empty()).unwrap_or(e.key().to_owned());

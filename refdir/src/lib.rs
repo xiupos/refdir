@@ -1,6 +1,4 @@
-//! A refdir library (`spec/FORMAT.md`): a folder of entries, each a folder named by its citation key
-//! with one BibTeX entry in `entry.bib`. Reading and writing entries, finding them, and the
-//! library's `.bib`
+//! A library as `spec/FORMAT.md` has it: a folder of entries, each a folder named by its key with `entry.bib`
 
 pub mod aux;
 pub mod fetch;
@@ -11,17 +9,16 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::{fs, io};
 
-/// The file of an entry's BibTeX
 pub const ENTRY: &str = "entry.bib";
 
-/// A part of a field's value: text, written in braces, or a macro, such as `jun`
+/// Text is written in braces, a macro such as `jun` bare
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chunk {
     Text(String),
     Macro(String),
 }
 
-/// One BibTeX entry, its fields in their order and their values as written
+/// Fields in their order, values as written
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bib {
     pub kind: String,
@@ -30,7 +27,6 @@ pub struct Bib {
 }
 
 impl Bib {
-    /// The entries of a BibTeX text
     pub fn parse(text: &str) -> io::Result<Vec<Bib>> {
         let raw = RawBibliography::parse(text).map_err(|e| invalid(format!("not BibTeX: {e}")))?;
         let chunk = |c: &RawChunk| match c {
@@ -49,7 +45,7 @@ impl Bib {
         Ok(raw.entries.iter().map(|e| bib(&e.v)).collect())
     }
 
-    /// A field's value as written, its macros by name; `None` if it is missing or blank
+    /// Macros by name; `None` if missing or blank
     pub fn get(&self, name: &str) -> Option<String> {
         let (_, chunks) = self.fields.iter().find(|(n, _)| n.eq_ignore_ascii_case(name))?;
         let text: String = chunks
@@ -61,7 +57,7 @@ impl Bib {
         Some(text.trim().to_owned()).filter(|t| !t.is_empty())
     }
 
-    /// Sets a field to a text, in its place or at the end; an empty text removes it
+    /// In its place or at the end; an empty value removes it
     pub fn set(&mut self, name: &str, value: &str) {
         let at = self.fields.iter().position(|(n, _)| n.eq_ignore_ascii_case(name));
         match (at, value.trim().is_empty()) {
@@ -72,7 +68,6 @@ impl Bib {
         }
     }
 
-    /// The entry as BibTeX, one field a line, ending with a line break
     pub fn to_bibtex(&self) -> String {
         let value = |chunks: &[Chunk]| {
             let parts: Vec<String> = chunks
@@ -89,15 +84,13 @@ impl Bib {
     }
 }
 
-/// Whether a citation key can be an entry's: no white space, none of `, { } " # % \ /`, and not
-/// starting with `.`
+/// No white space, none of `, { } " # % \ /`, not starting with `.`
 pub fn is_key(key: &str) -> bool {
     !key.is_empty()
         && !key.starts_with('.')
         && !key.chars().any(|c| c.is_whitespace() || ",{}\"#%\\/".contains(c))
 }
 
-/// An entry: its folder, whose name is its key, and its BibTeX
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub dir: PathBuf,
@@ -105,7 +98,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    /// Reads the entry in `dir`. Its key is the folder's name, whatever `entry.bib` has
+    /// The key is the folder's name, whatever `entry.bib` has
     pub fn read(dir: &Path) -> io::Result<Entry> {
         let text = fs::read_to_string(dir.join(ENTRY))?;
         let mut bibs = Bib::parse(&text)?;
@@ -121,7 +114,6 @@ impl Entry {
         &self.bib.key
     }
 
-    /// Writes `entry.bib`, through a `.` file in the folder
     pub fn write(&self) -> io::Result<()> {
         write_atomic(&self.dir.join(ENTRY), self.bib.to_bibtex().as_bytes())
     }
@@ -145,47 +137,41 @@ impl Entry {
         self.bib.set("comment", note);
     }
 
-    /// The other files of the folder, but those starting with `.`, by name
     pub fn files(&self) -> Vec<String> {
         let names = folder_names(&self.dir).unwrap_or_default();
         files(names.into_iter().filter(|n| self.dir.join(n).is_file()).collect())
     }
 
-    /// The first PDF of its files, by name
     pub fn pdf(&self) -> Option<PathBuf> {
         self.files().into_iter().find(|f| is_pdf(f)).map(|f| self.dir.join(f))
     }
 
-    /// Copies a file into the folder, named `name`, or with `-2`, `-3`, … before its extension if a
-    /// file there has that name, ignoring ASCII case. Returns its path
+    /// Named by [`free_name`]
     pub fn add_file(&self, name: &str, data: &[u8]) -> io::Result<PathBuf> {
         let path = self.dir.join(free_name(name, &folder_names(&self.dir)?));
         write_atomic(&path, data)?;
         Ok(path)
     }
 
-    /// The title as plain text
+    /// As plain text
     pub fn title(&self) -> String {
         self.bib.get("title").map(|t| plain(&t)).unwrap_or_default()
     }
 
-    /// The authors, or else the editors, by their short names: `J.M. Maldacena`. `others` is not
-    /// one
+    /// The authors, else the editors, as `J.M. Maldacena`, without `others`
     pub fn names(&self) -> Vec<String> {
         split_and(&self.name_list()).into_iter().filter(|n| *n != "others").map(short_name).collect()
     }
 
-    /// Whether the names end with `and others`
     pub fn has_others(&self) -> bool {
         split_and(&self.name_list()).last() == Some(&"others")
     }
 
-    /// The authors, or else the editors, as written
     fn name_list(&self) -> String {
         self.bib.get("author").or_else(|| self.bib.get("editor")).unwrap_or_default()
     }
 
-    /// The first author's (or editor's) family name, as plain text; a name in braces whole
+    /// As plain text; a name in braces whole
     fn first_family(&self) -> Option<String> {
         let list = self.name_list();
         let first = *split_and(&list).first()?;
@@ -193,7 +179,7 @@ impl Entry {
         Some(plain(if braced { first } else { family_given(first).0 })).filter(|f| !f.is_empty())
     }
 
-    /// The first author's short name, and ` et al.` if there are more
+    /// `J.M. Maldacena et al.`
     pub fn byline(&self) -> String {
         let list = self.name_list();
         let names = split_and(&list);
@@ -206,8 +192,7 @@ impl Entry {
         self.bib.get("year").or(date)
     }
 
-    /// The month of its year, 1 to 12: `month` (`jun`, `6`, `June`), else that of `date`, else
-    /// that of the arXiv number (`2403.12345`, `hep-th/9711200`), when its year is the entry's
+    /// 1 to 12: `month`, else `date`'s, else the arXiv number's (`2403.12345`) if in the year
     pub fn month(&self) -> Option<u32> {
         const MONTHS: [&str; 12] =
             ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -232,8 +217,6 @@ impl Entry {
         self.bib.get("month").and_then(named).or_else(dated).or_else(eprint)
     }
 
-    /// What finding looks in, folded: the title, the names, the key, the year, the journal, the
-    /// DOI and arXiv number, the tags, and the note
     pub fn search_text(&self) -> String {
         let fields =
             ["title", "author", "editor", "journal", "booktitle", "doi", "eprint", "keywords", "comment"];
@@ -243,13 +226,11 @@ impl Entry {
         fold(&text.join("\n"))
     }
 
-    /// Whether every word of `search`, folded, is in its text
     pub fn matches(&self, search: &str) -> bool {
         matches(&self.search_text(), search)
     }
 }
 
-/// A library's entries, by key, and the folders with an `entry.bib` that cannot be read
 #[derive(Debug, Default)]
 pub struct Library {
     pub entries: Vec<Entry>,
@@ -273,13 +254,13 @@ impl Library {
         Ok(library)
     }
 
-    /// The entry with a key, ignoring ASCII case
+    /// Ignoring ASCII case
     pub fn find(&self, key: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.key().eq_ignore_ascii_case(key))
     }
 }
 
-/// Every tag of the entries, by name, with how many have it
+/// With how many entries have each
 pub fn tags<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<(String, usize)> {
     let mut tags: Vec<(String, usize)> = Vec::new();
     for tag in entries.into_iter().flat_map(Entry::tags) {
@@ -292,16 +273,14 @@ pub fn tags<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<(String, us
     tags
 }
 
-/// A tag's namespace and its name in it: `topic:AdS/CFT` is `AdS/CFT` in `topic`. `None` if it has
-/// no `:`, or nothing before or after the first
+/// `topic:AdS/CFT` is `AdS/CFT` in `topic`; `None` if either side is blank
 pub fn namespace(tag: &str) -> Option<(&str, &str)> {
     let (space, name) = tag.split_once(':')?;
     let (space, name) = (space.trim(), name.trim());
     (!space.is_empty() && !name.is_empty()).then_some((space, name))
 }
 
-/// Tags in the order the places show them: each namespace's together (the same ignoring ASCII
-/// case), the namespaces by name, then the tags in none; by name within each
+/// As the places show them: by namespace ignoring ASCII case, the tags in none last
 pub fn by_namespace(tags: &mut [(String, usize)]) {
     let space = |t: &str| namespace(t).map(|(s, _)| s.to_ascii_lowercase());
     tags.sort_by(|(a, _), (b, _)| {
@@ -310,13 +289,11 @@ pub fn by_namespace(tags: &mut [(String, usize)]) {
     });
 }
 
-/// Whether a text can be a tag: not blank, and without a comma, which separates tags
 pub fn is_tag(tag: &str) -> bool {
     !tag.trim().is_empty() && !tag.contains(',')
 }
 
-/// Tags with `old` renamed to `new`, or removed if `new` is blank; a tag the list then has twice
-/// is kept in its first place. `None` if it does not have `old`
+/// A blank `new` removes `old`; a tag then twice keeps its first place. `None` without `old`
 pub fn renamed(tags: &[String], old: &str, new: &str) -> Option<Vec<String>> {
     if !tags.iter().any(|t| t == old) {
         return None;
@@ -331,7 +308,7 @@ pub fn renamed(tags: &[String], old: &str, new: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
-/// The entries that have the tag `old`, with it renamed to `new`, or removed if `new` is blank
+/// Only the entries that change
 pub fn rename_tag(entries: &[Entry], old: &str, new: &str) -> Vec<Entry> {
     let rename = |e: &Entry| {
         let tags = renamed(&e.tags(), old, new)?;
@@ -342,8 +319,6 @@ pub fn rename_tag(entries: &[Entry], old: &str, new: &str) -> Vec<Entry> {
     entries.iter().filter_map(rename).collect()
 }
 
-/// Adds an entry to the library for `bib`, by its key, or with `a`, `b`, … after it if an entry has
-/// it. Refuses a paper the library has (`same`)
 pub fn add(folder: &Path, mut bib: Bib) -> io::Result<Entry> {
     let library = Library::read(folder)?;
     bib.key = new_key(&library.entries, &folder_names(folder)?, &bib)?;
@@ -354,7 +329,6 @@ pub fn add(folder: &Path, mut bib: Bib) -> io::Result<Entry> {
     Ok(entry)
 }
 
-/// The `.bib` of entries, in their order, separated by empty lines
 pub fn bibtex<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> String {
     entries.into_iter().map(|e| e.bib.to_bibtex()).collect::<Vec<_>>().join("\n")
 }
@@ -380,8 +354,6 @@ pub fn changes(old: &Bib, new: &Bib) -> Vec<String> {
     changes
 }
 
-/// What is wrong with the entries, each with its key: a paper twice, a key twice ignoring ASCII
-/// case, a key BibTeX cannot hold, and a title or names missing
 pub fn problems(entries: &[Entry]) -> Vec<(String, String)> {
     let mut problems = Vec::new();
     for (i, e) in entries.iter().enumerate() {
@@ -405,12 +377,11 @@ pub fn problems(entries: &[Entry]) -> Vec<(String, String)> {
     problems
 }
 
-/// Whether a file or folder is one Syncthing kept beside another, as both were changed
+/// A file Syncthing kept beside another changed on both sides
 pub fn is_conflict(name: &str) -> bool {
     name.contains(".sync-conflict-")
 }
 
-/// Writes a file through a `.` file next to it, then a rename
 fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     let tmp = path.with_file_name(format!(".{}.{}.tmp", name(path), std::process::id()));
     fs::write(&tmp, data)?;
@@ -425,7 +396,7 @@ fn invalid(message: String) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
-/// The entry that is the same paper as `bib`: by its DOI, or its arXiv number, ignoring ASCII case
+/// By DOI, else arXiv number, ignoring ASCII case
 fn same<'a>(entries: &'a [Entry], bib: &Bib) -> Option<&'a Entry> {
     let same = |f: &str| {
         let value = bib.get(f)?;
@@ -434,8 +405,7 @@ fn same<'a>(entries: &'a [Entry], bib: &Bib) -> Option<&'a Entry> {
     same("doi").or_else(|| same("eprint"))
 }
 
-/// The key a new entry for `bib` takes, among `entries` in folders named `folders`: its key, or
-/// with `a`, `b`, … after it if a folder has it, ignoring ASCII case. Refuses the same paper
+/// `bib`'s key, else with `a`, `b`, … after it, ignoring ASCII case; refuses the same paper
 pub fn new_key(entries: &[Entry], folders: &[String], bib: &Bib) -> io::Result<String> {
     if let Some(entry) = same(entries, bib) {
         let message = format!("the library has it, as {}", entry.key());
@@ -449,8 +419,6 @@ pub fn new_key(entries: &[Entry], folders: &[String], bib: &Bib) -> io::Result<S
     keys.into_iter().find(|k| !taken(k)).ok_or_else(|| invalid("no free key".into()))
 }
 
-/// An entry's files among the names in its folder: not `entry.bib`, not starting with `.` or
-/// ending with `~`, by name
 pub fn files(mut names: Vec<String>) -> Vec<String> {
     names.retain(|n| n != ENTRY && !n.starts_with('.') && !n.ends_with('~'));
     names.sort_by(|a, b| by_name(a, b));
@@ -461,8 +429,7 @@ pub fn is_pdf(name: &str) -> bool {
     name.rsplit_once('.').is_some_and(|(_, x)| x.eq_ignore_ascii_case("pdf"))
 }
 
-/// A file's name, without a leading `.` or a trailing `~`, or with `-2`, `-3`, … before its extension if one of
-/// `taken` has it, ignoring ASCII case
+/// `-2`, `-3`, … before the extension if taken, ignoring ASCII case
 pub fn free_name(name: &str, taken: &[String]) -> String {
     let name = name.trim_start_matches('.').trim_end_matches('~');
     let (stem, ext) = match name.rsplit_once('.') {
@@ -477,7 +444,6 @@ fn folder_names(dir: &Path) -> io::Result<Vec<String>> {
     Ok(fs::read_dir(dir)?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
 }
 
-/// How entries are listed
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Order {
     /// Newest first
@@ -492,20 +458,18 @@ impl Order {
     pub const ALL: [(Order, &str); 4] =
         [(Order::Year, "year"), (Order::Title, "title"), (Order::Author, "author"), (Order::Key, "key")];
 
-    /// An order by its name; the key's for any other
+    /// The key's for any other name
     pub fn named(name: &str) -> Order {
         Order::ALL.iter().find(|(_, n)| *n == name).map_or(Order::Key, |(o, _)| *o)
     }
 }
 
-/// Whether every word of `search`, folded, is in `text`, folded already (`Entry::search_text`)
+/// `text` is folded already ([`Entry::search_text`])
 pub fn matches(text: &str, search: &str) -> bool {
     fold(search).split_whitespace().all(|w| text.contains(w))
 }
 
-/// Sorts entries: by year, newest first, and in a year by month, latest first; by title or by the
-/// first author's family name, folded; or by key. Entries without what they are sorted by go last;
-/// ties go by key
+/// Newest first, then latest month; missing values last, ties by key
 pub fn sort(entries: &mut [Entry], order: Order) {
     entries.sort_by_cached_key(|e| {
         let year = || e.year()?.split(|c: char| !c.is_ascii_digit()).next()?.parse::<i64>().ok();
@@ -531,12 +495,12 @@ pub fn sort(entries: &mut [Entry], order: Order) {
     });
 }
 
-/// Names in order: ASCII letters in lower case, then by code point
+/// ASCII case ignored, then by code point
 fn by_name(a: &str, b: &str) -> Ordering {
     a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()).then_with(|| a.cmp(b))
 }
 
-/// The names of a BibTeX name list, split at ` and ` outside braces
+/// At ` and ` outside braces
 fn split_and(list: &str) -> Vec<&str> {
     let (mut names, mut depth, mut start) = (Vec::new(), 0, 0);
     let bytes = list.as_bytes();
@@ -555,8 +519,7 @@ fn split_and(list: &str) -> Vec<&str> {
     names.into_iter().filter(|n| !n.is_empty()).collect()
 }
 
-/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `Juan Maldacena` → `J. Maldacena`; a name in
-/// braces, such as `{ATLAS Collaboration}`, as it is
+/// `Maldacena, Juan Martin` → `J.M. Maldacena`; `{ATLAS Collaboration}` as it is
 fn short_name(name: &str) -> String {
     if name.starts_with('{') && name.ends_with('}') {
         return plain(name);
@@ -572,7 +535,6 @@ fn short_name(name: &str) -> String {
     if initials.is_empty() { family } else { format!("{initials} {family}") }
 }
 
-/// A name's family and given names: `Family, Given` or `Given Family`
 fn family_given(name: &str) -> (&str, &str) {
     match name.split_once(',') {
         Some((family, given)) => (family.trim(), given.trim()),
@@ -580,8 +542,7 @@ fn family_given(name: &str) -> (&str, &str) {
     }
 }
 
-/// TeX as plain text: `{The Large $N$ limit}` → `The Large N limit`, `$H\to\gamma\gamma$` → `H→γγ`.
-/// An odd `$` is a dollar, not math
+/// `$H\to\gamma\gamma$` → `H→γγ`; an odd `$` is a dollar, not math
 pub fn plain(tex: &str) -> String {
     static TEX: LazyLock<techxt::Converter> = LazyLock::new(|| {
         use techxt::convert::{FontStyle, MathMode};
@@ -603,7 +564,7 @@ pub fn plain(tex: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// For finding: decomposed, without combining marks, in lower case (`Gürsey` → `gursey`)
+/// `Gürsey` → `gursey`
 pub fn fold(text: &str) -> String {
     use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
     text.nfd().filter(|c| !is_combining_mark(*c)).collect::<String>().to_lowercase()

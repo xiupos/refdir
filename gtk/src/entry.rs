@@ -1,6 +1,3 @@
-//! `EntryPane`: an entry, its tags, note, and files, and what the user does with it: read its PDF or
-//! get it, copy its BibTeX or edit it in another app, get it again from INSPIRE, or move it to the trash
-
 use crate::{RowAction, open_file};
 use adw::prelude::*;
 use gtk::{gdk, gio};
@@ -20,12 +17,11 @@ fn boxed_list() -> gtk::ListBox {
     gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build()
 }
 
-/// A section's heading
 fn heading(title: &str) -> gtk::Label {
     gtk::Label::builder().label(title).xalign(0.0).css_classes(["heading"]).build()
 }
 
-/// A tag of the entry, with a button that removes it. The row opens the tag's place
+/// The row opens the tag's place
 struct TagRow {
     tag: String,
 }
@@ -65,7 +61,6 @@ impl FactoryComponent for TagRow {
     }
 }
 
-/// A file of the entry, by name, with its kind's icon
 struct FileRow {
     file: String,
 }
@@ -94,7 +89,7 @@ impl FactoryComponent for FileRow {
 
 pub struct EntryPane {
     entry: Entry,
-    /// The note as last read or written, so that only a changed one is written
+    /// So that only a changed note is written
     note: String,
     getting_pdf: bool,
     tags: FactoryVecDeque<TagRow>,
@@ -103,9 +98,8 @@ pub struct EntryPane {
 
 #[derive(Debug)]
 pub enum Msg {
-    /// Copy, show in Files, or move to the trash: the window does them, for the list's rows too
+    /// The window does these, for the list's rows too
     Row(RowAction),
-    /// The entry, read again
     Update(Box<Entry>),
     /// Read, or Get PDF
     Main,
@@ -117,7 +111,6 @@ pub enum Msg {
     OpenFile(usize),
     AddFiles,
     Files(Vec<PathBuf>),
-    /// Opens `entry.bib` in the app the user has for it
     Edit,
     Again,
 }
@@ -125,7 +118,6 @@ pub enum Msg {
 #[derive(Debug)]
 pub enum Output {
     Toast(String),
-    /// The entry changed
     Changed,
     Row(RowAction, String),
     OpenTag(String),
@@ -147,8 +139,7 @@ impl EntryPane {
         sender.output(Output::Toast(text)).ok();
     }
 
-    /// Writes the entry, and tells the app; or says why it could not
-    /// Sets the note, if it changed; whether it did
+    /// Whether it changed
     fn set_note(&mut self, note: String) -> bool {
         let changed = note != self.note;
         if changed {
@@ -165,7 +156,6 @@ impl EntryPane {
         }
     }
 
-    /// The tags' and files' rows, from the entry
     fn fill(&mut self) {
         let mut tags = self.tags.guard();
         tags.clear();
@@ -193,7 +183,6 @@ impl EntryPane {
         format!("{}{more}", names.iter().take(10).cloned().collect::<Vec<_>>().join(", "))
     }
 
-    /// Read the PDF, get it from arXiv, or neither
     fn main_label(&self) -> Option<&'static str> {
         match (self.entry.pdf(), self.entry.bib.get("eprint")) {
             _ if self.getting_pdf => Some("Downloading…"),
@@ -257,7 +246,7 @@ impl Component for EntryPane {
                                 #[watch]
                                 set_label: &model.info(),
                             },
-                            // Wrapped in a narrow pane
+                            // Wraps in a narrow pane
                             adw::WrapBox {
                                 set_child_spacing: 12,
                                 set_line_spacing: 12,
@@ -350,7 +339,6 @@ impl Component for EntryPane {
                         },
                     },
                 },
-                // Files dropped on the pane are added to the entry
                 add_controller = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY) {
                     connect_drop[sender] => move |_, value, _, _| {
                         let Ok(list) = value.get::<gdk::FileList>() else { return false };

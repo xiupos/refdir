@@ -115,7 +115,7 @@ fn fail(message: String) -> ExitCode {
     ExitCode::from(2)
 }
 
-/// Writes to standard output, ending quietly when the reader has gone, as with `| head`
+/// Ends quietly when the reader has gone, as with `| head`
 fn out(text: &str) {
     if let Err(e) = std::io::stdout().write_all(text.as_bytes()) {
         if e.kind() != std::io::ErrorKind::BrokenPipe {
@@ -129,7 +129,7 @@ fn found<'a>(library: &'a Library, key: &str) -> Result<&'a Entry, String> {
     library.find(key).ok_or(format!("no entry has the key {key}"))
 }
 
-/// Whether every one is true; every one is tried, whether those before it were or not
+/// Every one is tried, whether those before it were or not
 fn all(results: impl Iterator<Item = bool>) -> bool {
     results.fold(true, |all, ok| all & ok)
 }
@@ -141,8 +141,7 @@ fn list<'a>(entries: impl Iterator<Item = &'a Entry>) -> bool {
     true
 }
 
-/// Adds the paper an identifier finds, under `key` if given, and prints its folder. Says whether it
-/// did; why not goes to standard error
+/// Prints its folder; why not goes to standard error
 fn add(folder: &Path, id: &str, key: Option<&str>, pdf: bool) -> bool {
     std::thread::sleep(PAUSE);
     match fetch::find(id) {
@@ -159,12 +158,11 @@ fn add(folder: &Path, id: &str, key: Option<&str>, pdf: bool) -> bool {
     }
 }
 
-/// Whether an argument of `add` is BibTeX to read: `-`, or a `.bib` file
+/// `-` or a `.bib` file
 fn is_bib(id: &str) -> bool {
     id == "-" || id.to_ascii_lowercase().ends_with(".bib") && Path::new(id).is_file()
 }
 
-/// Adds every entry of a `.bib` file, or of standard input, as it is
 fn add_file(folder: &Path, path: &str, pdf: bool) -> bool {
     let text = match path {
         "-" => std::io::read_to_string(std::io::stdin()),
@@ -175,7 +173,6 @@ fn add_file(folder: &Path, path: &str, pdf: bool) -> bool {
             eprintln!("refdir: {path}: it has no BibTeX entry");
             false
         }
-        // Every one is tried
         Ok(bibs) => all(bibs.into_iter().map(|bib| add_bib(folder, &bib.key.clone(), bib, pdf))),
         Err(e) => {
             eprintln!("refdir: {path}: {e}");
@@ -184,7 +181,7 @@ fn add_file(folder: &Path, path: &str, pdf: bool) -> bool {
     }
 }
 
-/// Adds an entry for `bib`, and prints its folder; its PDF too, if asked. `what` names it in errors
+/// `what` names it in errors
 fn add_bib(folder: &Path, what: &str, bib: Bib, pdf: bool) -> bool {
     let entry = match refdir::add(folder, bib) {
         Ok(entry) => entry,
@@ -286,7 +283,6 @@ fn tag(library: &Library, key: &str, changes: &[String]) -> Result<bool, String>
     Ok(true)
 }
 
-/// Renames a tag in every entry that has it, or removes it if `new` is empty
 fn retag(library: &Library, old: &str, new: &str) -> Result<bool, String> {
     if !new.is_empty() && !refdir::is_tag(new) {
         return Err(format!("{new:?} cannot be a tag"));
@@ -313,7 +309,7 @@ fn open(library: &Library, key: &str) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Prints each problem as the key or name, a tab, and what is wrong. Says whether there is none
+/// The key or name, a tab, what is wrong
 fn check(folder: &Path, library: &Library) -> Result<bool, String> {
     let mut problems = refdir::problems(&library.entries);
     for (dir, e) in &library.unreadable {

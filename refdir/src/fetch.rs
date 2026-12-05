@@ -1,5 +1,4 @@
-//! Papers as BibTeX from INSPIRE-HEP, or from doi.org for a DOI it does not have, and their PDFs
-//! from arXiv. Blocking
+//! INSPIRE and doi.org for BibTeX, arXiv for PDFs. Blocking
 
 use crate::{Bib, Chunk, Entry};
 use std::fmt::Write as _;
@@ -7,12 +6,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 const INSPIRE: &str = "https://inspirehep.net/api/literature";
-/// The program and where to find it, as INSPIRE asks of its clients
+/// As INSPIRE asks of its clients
 const USER_AGENT: &str = concat!("refdir/", env!("CARGO_PKG_VERSION"), " (https://github.com/xiupos/refdir)");
 
-/// INSPIRE's query for an identifier: `recid:N` for an INSPIRE link, `arxiv:<id>` for an arXiv
-/// link, `doi:<doi>` for a doi.org link. Anything else as it is: INSPIRE's search finds a bare arXiv
-/// number, DOI, or texkey
+/// `recid:`, `arxiv:` or `doi:` for links; anything else as it is, which INSPIRE's search finds
 pub fn query(id: &str) -> String {
     let id = id.trim();
     let after = |prefix: &str| {
@@ -32,7 +29,7 @@ pub fn query(id: &str) -> String {
     id.to_owned()
 }
 
-/// The one paper an identifier finds: INSPIRE's BibTeX, or else, for a DOI, doi.org's
+/// INSPIRE's, else doi.org's for a DOI
 pub fn find(id: &str) -> Result<Bib, String> {
     let q = query(id);
     if let Some(bib) = inspire(&q, id)? {
@@ -44,7 +41,6 @@ pub fn find(id: &str) -> Result<Bib, String> {
     }
 }
 
-/// INSPIRE's one paper for a query, if it has one; `id` names it in errors
 fn inspire(q: &str, id: &str) -> Result<Option<Bib>, String> {
     let url = format!("{INSPIRE}?q={}&size=2&format=bibtex", encode(q));
     let mut found = parse(&get(&url, None, 30)?)?;
@@ -55,7 +51,7 @@ fn inspire(q: &str, id: &str) -> Result<Option<Bib>, String> {
     }
 }
 
-/// doi.org's BibTeX for a DOI, with its month as BibTeX's macro: `June` → `jun`
+/// Months as macros
 fn from_doi(doi: &str) -> Result<Bib, String> {
     let text = get(&format!("https://doi.org/{doi}"), Some("application/x-bibtex"), 30)?;
     let mut bib = parse(&text)?.into_iter().next().ok_or(format!("doi.org has no BibTeX for {doi}"))?;
@@ -71,13 +67,12 @@ fn from_doi(doi: &str) -> Result<Bib, String> {
     Ok(bib)
 }
 
-/// A month as BibTeX's macro: `June` → `jun`
+/// `June` → `jun`
 pub fn month(name: &str) -> String {
     name.chars().take(3).collect::<String>().to_lowercase()
 }
 
-/// The entry's paper again from INSPIRE, by its arXiv number or DOI, as `kept` keeps it. Only
-/// INSPIRE's: doi.org's BibTeX may lack what the entry has
+/// Only INSPIRE's: doi.org's BibTeX may lack what the entry has
 pub fn again(entry: &Entry) -> Result<Bib, String> {
     let arxiv = entry.bib.get("eprint").map(|e| format!("arxiv:{e}"));
     let q = arxiv.or_else(|| entry.bib.get("doi").map(|d| format!("doi:{d}")));
@@ -85,8 +80,7 @@ pub fn again(entry: &Entry) -> Result<Bib, String> {
     kept(entry, inspire(&q, &q)?.ok_or("INSPIRE does not have it")?)
 }
 
-/// The paper got again, with the entry's key, tags, and note. Refused if it lacks the title, or
-/// every name, that the entry has
+/// With the entry's key, tags and note; refused if it lacks a title or names the entry has
 pub fn kept(entry: &Entry, mut bib: Bib) -> Result<Bib, String> {
     let names = |b: &Bib| b.get("author").or_else(|| b.get("editor"));
     if entry.bib.get("title").is_some() && bib.get("title").is_none() {
@@ -102,7 +96,7 @@ pub fn kept(entry: &Entry, mut bib: Bib) -> Result<Bib, String> {
     Ok(bib)
 }
 
-/// Downloads the entry's PDF from arXiv into its folder, as `<arXiv number>.pdf`
+/// As `<arXiv number>.pdf`
 pub fn pdf(entry: &Entry) -> Result<PathBuf, String> {
     let arxiv = entry.bib.get("eprint").ok_or("It has no arXiv number")?;
     let data = get(&format!("https://arxiv.org/pdf/{arxiv}"), None, 300)?;
@@ -112,7 +106,6 @@ pub fn pdf(entry: &Entry) -> Result<PathBuf, String> {
     entry.add_file(&format!("{}.pdf", arxiv.replace('/', "-")), &data).map_err(|e| e.to_string())
 }
 
-/// The paper on INSPIRE, by its arXiv number or DOI
 pub fn inspire_url(bib: &Bib) -> Option<String> {
     let q = bib
         .get("eprint")
@@ -125,8 +118,7 @@ fn parse(bytes: &[u8]) -> Result<Vec<Bib>, String> {
     Bib::parse(&String::from_utf8_lossy(bytes)).map_err(|e| e.to_string())
 }
 
-/// A response, in at most `seconds`. Errors are short sentences naming the host; the details go to
-/// stderr
+/// Errors are short and name the host; details go to stderr
 fn get(url: &str, accept: Option<&str>, seconds: u64) -> Result<Vec<u8>, String> {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
     let agent = AGENT.get_or_init(|| ureq::Agent::config_builder().user_agent(USER_AGENT).build().into());
@@ -148,7 +140,7 @@ fn get(url: &str, accept: Option<&str>, seconds: u64) -> Result<Vec<u8>, String>
     }
 }
 
-/// Percent-encodes all but the unreserved characters, `+` included, which INSPIRE reads as a space
+/// `+` too, which INSPIRE reads as a space
 fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {

@@ -1,6 +1,4 @@
-//! The citation keys in a LaTeX `.aux` file: `\citation{a,b}` (BibTeX) and `\abx@aux@cite{0}{a}`
-//! (biblatex), in the files it `\@input`s too. `\nocite{*}` is `\citation{*}`, or biblatex's
-//! `\abx@aux@nociteall`
+//! The keys a LaTeX `.aux` file cites, BibTeX's or biblatex's, with the files it `\@input`s
 
 use std::path::Path;
 use std::{fs, io};
@@ -13,7 +11,7 @@ pub struct Citations {
     pub all: bool,
 }
 
-/// The keys cited in the `.aux` file at `path`. An error names the file it could not read
+/// An error names the file
 pub fn read(path: &Path) -> io::Result<Citations> {
     let mut citations = Citations::default();
     read_into(path, &mut citations, 0)?;
@@ -31,7 +29,7 @@ fn read_into(path: &Path, citations: &mut Citations, depth: usize) -> io::Result
             }
             "abx@aux@cite" => groups.last().into_iter().for_each(|k| citations.add(k)),
             "abx@aux@nociteall" => citations.all = true,
-            // As BibTeX does, relative to the main `.aux` file's folder; `\include`s are one deep
+            // Relative to the main `.aux` file's folder, as BibTeX does; `\include`s are one deep
             "@input" if depth < 8 => {
                 let Some(name) = groups.first() else { continue };
                 let input = path.parent().unwrap_or(Path::new("")).join(name.trim());

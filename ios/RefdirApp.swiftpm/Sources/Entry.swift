@@ -1,5 +1,3 @@
-// One entry: its paper, Read or Get PDF, its tags, note, and files, and editing its BibTeX
-
 import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
@@ -11,10 +9,9 @@ struct EntryPage: View {
     @FocusState private var writingNote: Bool
     @State private var newTag = ""
     @State private var reading: URL?
-    /// The PDF being opened in another app
     @State private var openingIn: URL?
     @State private var downloading = false
-    /// What was copied last: shown on its button
+    /// Shown on its button
     @State private var copied: String?
     @State private var editing = false
     @State private var addingFiles = false
@@ -106,7 +103,6 @@ struct EntryPage: View {
         .onDisappear(perform: saveNote)
     }
 
-    /// The title, the names, where it was published, and what can be done with it
     private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(entry.title.isEmpty ? entry.key : entry.title)
@@ -206,7 +202,7 @@ struct EntryPage: View {
     }
 }
 
-/// The entry's `entry.bib`, as text. Saved only as one entry, under the folder's key
+/// Saved only as one entry, under the folder's key
 private struct BibEditor: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -256,8 +252,7 @@ private struct BibEditor: View {
     }
 }
 
-/// "Open in" another app, which may keep the page it was at, as Quick Look does not; anchored on
-/// the view it is the background of. `none` is given the file when no app can open it
+/// Other apps keep the page, as Quick Look does not. Anchored on the view it is the background of; `none` gets the file when no app opens it
 struct OpenIn: UIViewRepresentable {
     @Binding var url: URL?
     let none: (URL) -> Void
@@ -306,13 +301,11 @@ struct OpenIn: UIViewRepresentable {
     }
 }
 
-/// Quick Look, which saves markup into the file itself. Presented from UIKit: `quickLookPreview`
-/// cannot allow editing
+/// From UIKit, as `quickLookPreview` cannot allow editing; markup is saved into the file
 struct PDFReader: UIViewControllerRepresentable {
     @Binding var url: URL?
-    /// The files a swipe goes through, `url` among them: the list's PDFs. Only `url` if it is not
+    /// What a swipe goes through: the list's PDFs, or only `url` if it is not among them
     var items: [URL] = []
-    /// Called when the markup has been saved
     let saved: () -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
