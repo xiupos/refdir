@@ -1,4 +1,4 @@
-//! Compiles the settings schema next to the build, where the app looks first; else it uses Meson's
+//! Compiles the settings schema next to the build, where a debug build looks first; else it uses Meson's
 
 fn main() {
     let out = std::env::var("OUT_DIR").unwrap();

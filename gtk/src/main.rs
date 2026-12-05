@@ -113,10 +113,15 @@ fn entries_count(n: usize) -> String {
     if n == 1 { "1 entry".into() } else { format!("{n} entries") }
 }
 
-/// By the schema `build.rs` compiles while it is there, as it has this build's keys
+/// By the schema `build.rs` compiles while it is there, as it has this build's keys. Only in debug
+/// builds: release builds are installed, and keep the build's path out of the binary
 fn settings() -> gio::Settings {
     let installed = gio::SettingsSchemaSource::default();
-    let built = gio::SettingsSchemaSource::from_directory(env!("SCHEMA_DIR"), installed.as_ref(), false).ok();
+    let built = cfg!(debug_assertions)
+        .then(|| {
+            gio::SettingsSchemaSource::from_directory(env!("SCHEMA_DIR"), installed.as_ref(), false).ok()
+        })
+        .flatten();
     let schema = built.and_then(|s| s.lookup(APP_ID, false)).or_else(|| installed?.lookup(APP_ID, true));
     gio::Settings::new_full(&schema.expect("the app's settings schema"), None::<&gio::SettingsBackend>, None)
 }
