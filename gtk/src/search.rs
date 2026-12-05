@@ -3,9 +3,8 @@
 
 use gtk::{gio, glib, prelude::*};
 use refdir::{Entry, Library};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::rc::Rc;
 
 const BUS: &str = "net.xiupos.Refdir.SearchProvider";
 const PATH: &str = "/net/xiupos/Refdir/SearchProvider";
@@ -18,56 +17,67 @@ const INTERFACE: &str = r#"<node><interface name="org.gnome.Shell.SearchProvider
 </interface></node>"#;
 
 pub fn run() -> glib::ExitCode {
-    let app = gio::Application::new(Some(BUS), gio::ApplicationFlags::IS_SERVICE);
-    app.set_inactivity_timeout(10_000);
-    app.connect_startup(|app| {
-        let info = gio::DBusNodeInfo::for_xml(INTERFACE)
-            .unwrap()
-            .lookup_interface("org.gnome.Shell.SearchProvider2");
-        let connection = app.dbus_connection().expect("on the session bus");
-        // The library as read when a search begins: narrowing it searches the same
-        let library = Rc::new(RefCell::new(Library::default()));
-        let app = app.downgrade();
-        let call = move |connection: gio::DBusConnection,
-                         _: Option<&str>,
-                         _: &str,
-                         _: Option<&str>,
-                         method: &str,
-                         params: glib::Variant,
-                         invocation: gio::DBusMethodInvocation| {
-            let _hold = app.upgrade().map(|a| a.hold());
-            let strings = |i: usize| params.child_value(i).get::<Vec<String>>().unwrap_or_default();
-            let reply = match method {
-                "GetInitialResultSet" => {
-                    *library.borrow_mut() = read();
-                    Some(found(&library.borrow(), None, &strings(0)).to_variant())
-                }
-                "GetSubsearchResultSet" => {
-                    Some(found(&library.borrow(), Some(&strings(0)), &strings(1)).to_variant())
-                }
-                "GetResultMetas" => Some(metas(&library.borrow(), &strings(0)).to_variant()),
-                "ActivateResult" => {
-                    app_action(
-                        &connection,
-                        "show-entry",
-                        &params.child_value(0).get::<String>().unwrap_or_default(),
-                    );
-                    None
-                }
-                _ => {
-                    app_action(&connection, "search", &strings(0).join(" "));
-                    None
-                }
-            };
-            invocation.return_value(reply.map(|r| glib::Variant::tuple_from_iter([r])).as_ref());
+    let connection =
+        gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).expect("the session bus");
+    let main = glib::MainLoop::new(None, false);
+    // Long: a start is slow, and Shell drops a reply that comes after the next key
+    let wait = {
+        let main = main.clone();
+        move || {
+            let main = main.clone();
+            glib::timeout_add_seconds_local_once(600, move || main.quit())
+        }
+    };
+    let timer = Cell::new(Some(wait()));
+    // The library as read when a search begins: narrowing it searches the same
+    let library = RefCell::new(Library::default());
+    let call = move |connection: gio::DBusConnection,
+                     _: Option<&str>,
+                     _: &str,
+                     _: Option<&str>,
+                     method: &str,
+                     params: glib::Variant,
+                     invocation: gio::DBusMethodInvocation| {
+        if let Some(t) = timer.take() {
+            t.remove();
+        }
+        timer.set(Some(wait()));
+        let strings = |i: usize| params.child_value(i).get::<Vec<String>>().unwrap_or_default();
+        // Read again when a search begins, or when it began before the service last ended
+        if method == "GetInitialResultSet" || library.borrow().entries.is_empty() {
+            *library.borrow_mut() = read();
+        }
+        let reply = match method {
+            "GetInitialResultSet" => Some(found(&library.borrow(), None, &strings(0)).to_variant()),
+            "GetSubsearchResultSet" => {
+                Some(found(&library.borrow(), Some(&strings(0)), &strings(1)).to_variant())
+            }
+            "GetResultMetas" => Some(metas(&library.borrow(), &strings(0)).to_variant()),
+            "ActivateResult" => {
+                app_action(
+                    &connection,
+                    "show-entry",
+                    &params.child_value(0).get::<String>().unwrap_or_default(),
+                );
+                None
+            }
+            _ => {
+                app_action(&connection, "search", &strings(0).join(" "));
+                None
+            }
         };
-        connection
-            .register_object(PATH, &info.unwrap())
-            .method_call(call)
-            .build()
-            .expect("the search's object");
-    });
-    app.run_with_args(&["refdir-gtk"])
+        invocation.return_value(reply.map(|r| glib::Variant::tuple_from_iter([r])).as_ref());
+    };
+    let info =
+        gio::DBusNodeInfo::for_xml(INTERFACE).unwrap().lookup_interface("org.gnome.Shell.SearchProvider2");
+    connection.register_object(PATH, &info.unwrap()).method_call(call).build().expect("the search's object");
+    // The name after the object: the call that started the service comes once the name is owned, which
+    // `gio::Application` does before `startup`
+    let flags = gio::BusNameOwnerFlags::DO_NOT_QUEUE;
+    let quit = main.clone();
+    let _name = gio::bus_own_name_on_connection(&connection, BUS, flags, |_, _| {}, move |_, _| quit.quit());
+    main.run();
+    glib::ExitCode::SUCCESS
 }
 
 fn app_action(connection: &gio::DBusConnection, action: &str, text: &str) {

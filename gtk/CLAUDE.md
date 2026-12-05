@@ -17,7 +17,7 @@
 - **Settings**: GSettings `net.xiupos.Refdir`. `settings()` prefers the schema `build.rs` compiled: an older installed one lacks keys, which crashes GLib. Sort is `settings.create_action("sort")`.
 - Rows with entry text set `use_markup: false`: titles hold `<` and `&`.
 - **Trash** asks nothing; Undo calls `untrash`, which finds the newest item in `trash:///` whose `trash::orig-path` is the folder, unless one is there again.
-- **Shell search** is `refdir-gtk --search-provider`, its own `gio::Application`, so searching never makes the window (relm4 makes it at startup). It ends 10 s after the last call. Results go to the app's `show-entry` and `search` actions; the app is `DBusActivatable`.
+- **Shell search** is `refdir-gtk --search-provider` (`search.rs`); the app is `DBusActivatable`.
 - Toasts have high priority, so a new one replaces the one shown.
 
 ## Testing the app
