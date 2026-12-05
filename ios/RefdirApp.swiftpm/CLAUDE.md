@@ -3,7 +3,7 @@
 SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It implements `../../spec/FORMAT.md` again, with `../../refdir/src/` as the rule where the format says nothing, and does what the GNOME app does in the platform's way. Reasons that do not depend on the platform: `../../refdir/CLAUDE.md`. Commands run from this folder.
 
 - Four files in `Sources/`, no subfolders. `Core.swift` is the format, Foundation only, with the tests; `Fetch.swift` the network. No browsing of INSPIRE, no response cache, no TeX in a web view.
-- Test on Linux; `xtool dev build` in `..` builds the whole app (needs xtool's iOS SDK, `xtool sdk install`); the rest needs the iPad:
+- Test on Linux; `xtool dev build` in `..` builds the whole app (needs xtool's iOS SDK, `xtool sdk install`); `just ios-xcode` builds this project as Playgrounds does, on macOS and in CI; the rest needs the iPad:
 
   ```sh
   swiftc -parse-as-library Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test

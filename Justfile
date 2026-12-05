@@ -26,3 +26,7 @@ ios-test:
 # Build the iOS app with xtool, into ios/xtool/
 ios-build:
     cd ios && xtool dev build
+
+# Build the Playgrounds project with Xcode, as the iPad does (macOS only)
+ios-xcode:
+    cd ios/RefdirApp.swiftpm && xcodebuild build -scheme "Refdir" -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO
