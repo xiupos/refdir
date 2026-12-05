@@ -1,4 +1,4 @@
-//! A refdir library (`FORMAT.md`): a folder of entries, each a folder named by its citation key
+//! A refdir library (`spec/FORMAT.md`): a folder of entries, each a folder named by its citation key
 //! with one BibTeX entry in `entry.bib`. Reading and writing entries, finding them, and the
 //! library's `.bib`
 

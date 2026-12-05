@@ -1,0 +1,32 @@
+[package]
+name = "refdir"
+description = "A library of references: a folder of BibTeX entries, and a command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "refdir"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+cli = ["dep:clap"]
+
+[dependencies]
+# Reading BibTeX, its values as written
+biblatex = "0.12"
+# Titles' TeX as text; in alpha, so pinned
+techxt = "=0.2.1"
+# Finding `Gürsey` by `gursey`
+unicode-normalization = "0.1"
+# INSPIRE, doi.org, and arXiv
+ureq = "3.5.0"
+clap = { version = "4", features = ["derive", "env"], optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

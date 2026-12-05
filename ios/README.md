@@ -1,6 +1,6 @@
 # Refdir for iPhone and iPad
 
-The iOS and iPadOS app of [Refdir](..), a file-based reference library in the [Refdir format](../FORMAT.md).
+The iOS and iPadOS app of [Refdir](..), a file-based reference library in the [Refdir format](../spec/FORMAT.md).
 
 ## Usage
 
