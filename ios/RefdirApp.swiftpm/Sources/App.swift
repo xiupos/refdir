@@ -307,11 +307,11 @@ struct RootView: View {
     }
 }
 
-/// After All Entries: a heading, or a tag's place
-private struct PlaceItem: Identifiable {
+/// A namespace's tags, or the others ("Tags")
+private struct TagGroup: Identifiable {
     let id: String
-    let heading: String?
-    let tag: TagCount?
+    let heading: String
+    var tags: [TagCount]
 }
 
 private struct Places: View {
@@ -322,10 +322,9 @@ private struct Places: View {
     @State private var newName = ""
     @State private var removing: String?
 
-    /// In `byNamespace` order, with a heading over each namespace's and over the others ("Tags")
-    private var tagItems: [PlaceItem] {
-        var items: [PlaceItem] = []
-        var last: String?
+    /// In `byNamespace` order
+    private var tagGroups: [TagGroup] {
+        var groups: [TagGroup] = []
         for t in byNamespace(store.tags) {
             var key = "tag"
             var heading = "Tags"
@@ -334,13 +333,13 @@ private struct Places: View {
                 key = "ns:" + String(String.UnicodeScalarView(space.asciiLowercased))
                 heading = space.prefix(1).uppercased() + String(space.dropFirst())
             }
-            if key != last {
-                items.append(PlaceItem(id: "heading " + key, heading: heading, tag: nil))
-                last = key
+            if groups.last?.id == key {
+                groups[groups.count - 1].tags.append(t)
+            } else {
+                groups.append(TagGroup(id: key, heading: heading, tags: [t]))
             }
-            items.append(PlaceItem(id: "tag " + t.tag, heading: nil, tag: t))
         }
-        return items
+        return groups
     }
 
     /// In a namespace, by its name there
@@ -371,18 +370,15 @@ private struct Places: View {
 
     var body: some View {
         List(selection: $place) {
-            Label("All Entries", systemImage: "books.vertical")
-                .badge(store.rows.count)
-                .tag(Place.all)
-            ForEach(tagItems) { item in
-                if let t = item.tag {
-                    tagRow(t)
-                } else {
-                    Text(item.heading ?? "")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 12)
-                        .selectionDisabled()
+            Section {
+                Label("All Entries", systemImage: "books.vertical")
+                    .badge(store.rows.count)
+                    .tag(Place.all)
+            }
+            ForEach(tagGroups) { group in
+                Section(group.heading) {
+                    // Rows from a func or a View struct lose every other one after the first Section; in AnyView they do not
+                    ForEach(group.tags) { t in AnyView(tagRow(t)) }
                 }
             }
         }

@@ -27,7 +27,7 @@ SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It implements `../../sp
 
 ## UI
 
-- Places are one `ForEach` with headings as unselectable rows: `Section`s made by a `ForEach` lose rows (Unsolved).
+- Places: a `Section` for each namespace. A tag's row is in `AnyView`: in `Section`s made by a `ForEach`, rows from a func or a `View` struct lose every other one after the first `Section` (`Text`, `Label`, and `AnyView` do not).
 - Rows are made when the library is read, off the main thread: plain titles and PDFs are not worked out while scrolling. Each `Row` has sort keys for every order (`SortKey`, refdir's `sort`).
 - The library is read on opening, after every change, on pull to refresh, and on becoming active (synced changes). A read overtaken by a newer one is dropped.
 - `Store.edit` reads `entry.bib` from disk first, so two quick changes do not undo each other.
@@ -39,10 +39,6 @@ SwiftUI, Swift Playgrounds on an iPad; no Mac, no Xcode. It implements `../../sp
 - Row menus show the PDF's first page (`FirstPage`, made only when shown). A swipe left deletes; nothing on the right, where a swipe goes back.
 - Spotlight is reindexed after every read (one domain, emptied first). A result opens via `onContinueUserActivity`, in All Entries (`preferredCompactColumn`).
 - Deleting removes the folder: iOS has no trash for the user's folders.
-
-## Unsolved
-
-`Section`s made by a `ForEach` drew later tags missing, with nothing in the console. Not mended by: removing `.badge`, `.dropDestination`, `.contextMenu`; `.id(store.tags)`; heplio-ios's one-`ForEach`-per-kind; `Section(isExpanded:)` with `.listStyle(.sidebar)`. Not tried: the same in an app of its own.
 
 ## Not verified
 
