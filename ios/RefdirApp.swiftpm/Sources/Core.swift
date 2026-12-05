@@ -1063,7 +1063,7 @@ private struct TeX {
 // MARK: - Tests
 
 // Linux only: the app never builds this. Run with
-//   swiftc -parse-as-library ios/Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test
+//   swiftc -parse-as-library ios/RefdirApp.swiftpm/Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test
 // It runs spec/cases.json at the top of the repository, or the file whose path it is given
 #if os(Linux)
 @main
@@ -1081,7 +1081,7 @@ enum Tests {
 
     static func main() {
         let path = CommandLine.arguments.dropFirst().first
-            ?? URL(fileURLWithPath: "../../spec/cases.json", relativeTo: URL(fileURLWithPath: #filePath)).path
+            ?? URL(fileURLWithPath: "../../../spec/cases.json", relativeTo: URL(fileURLWithPath: #filePath)).path
         let data = try! Data(contentsOf: URL(fileURLWithPath: path))
         let cases = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
         func section(_ name: String) -> [Any] {

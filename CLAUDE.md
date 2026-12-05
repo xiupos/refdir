@@ -15,7 +15,7 @@ own `CLAUDE.md`, with the notes for its part; this one has what they share. The 
 ## The format
 
 - A change of the format goes into `spec/FORMAT.md` first, with examples in `spec/cases.json`,
-  then into the library (`refdir/src/`), then into `ios/Sources/Core.swift`. The iOS app has
+  then into the library (`refdir/src/`), then into `ios/RefdirApp.swiftpm/Sources/Core.swift`. The iOS app has
   nothing else to go by: say that it has not caught up, if it has not.
 - `just test` runs the crate's tests and the iOS app's against `spec/cases.json`. Run it after
   any change to `spec/`.

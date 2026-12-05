@@ -1,6 +1,6 @@
 # Refdir for iPhone and iPad
 
-The iOS and iPadOS app of [Refdir](..), a file-based reference library in the [Refdir format](../spec/FORMAT.md).
+The iOS and iPadOS app of [Refdir](../..), a file-based reference library in the [Refdir format](../../spec/FORMAT.md).
 
 ## Usage
 
@@ -13,4 +13,4 @@ The iOS and iPadOS app of [Refdir](..), a file-based reference library in the [R
 
 ## Building
 
-This folder is a Swift Playgrounds project. Copy or sync it to an iPad as `RefdirApp.swiftpm` (iPadOS 26 or later), then open it in Swift Playgrounds and run it. It has no dependencies.
+This folder, `RefdirApp.swiftpm`, is a Swift Playgrounds project. Copy it to an iPad as it is (iPadOS 26 or later), then open it in Swift Playgrounds and run it. It has no dependencies.

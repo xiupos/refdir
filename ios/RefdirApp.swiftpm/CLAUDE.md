@@ -3,11 +3,11 @@
 Refdir for iOS and iPadOS: a library of references as a folder of BibTeX entries. What the code
 does not say by itself: the reasons behind decisions, pitfalls, and what only the iPad can check.
 
-It implements the Refdir format again: `../spec/FORMAT.md`, and the library's code,
-`../refdir/src/lib.rs` and `../refdir/src/fetch.rs`, which is the rule where the format says
-nothing. Its tests run `../spec/cases.json`. A change of the format goes into the spec and the
-library first. The app does what the GNOME app (`../gtk`) does, in the platform's way;
-`../refdir/CLAUDE.md` has the reasons that do not depend on the platform. Commands below run
+It implements the Refdir format again: `../../spec/FORMAT.md`, and the library's code,
+`../../refdir/src/lib.rs` and `../../refdir/src/fetch.rs`, which is the rule where the format says
+nothing. Its tests run `../../spec/cases.json`. A change of the format goes into the spec and the
+library first. The app does what the GNOME app (`../../gtk`) does, in the platform's way;
+`../../refdir/CLAUDE.md` has the reasons that do not depend on the platform. Commands below run
 from this folder.
 
 **Keep it small enough to read.** Four source files, no subfolders. No browsing of INSPIRE (Safari
@@ -16,8 +16,8 @@ does it), no cache of responses, no TeX typeset in a web view.
 ## Environment
 
 - Swift Playgrounds on an iPad; there is no Mac and no Xcode. The project is written on Linux,
-  and this folder is copied to the iPad as it is, as `RefdirApp.swiftpm`: nothing in the app may
-  need a file outside it.
+  and Syncthing shares `ios/` with the iPad, so this folder is there as it
+  is, as `RefdirApp.swiftpm`: nothing in the app may need a file outside it.
 - `Package.swift` is as Playgrounds writes it: change it only as its app settings would, except
   for `additionalInfoPlistContentFilePath: "Info.plist"`. One target, `AppModule`, with
   `path: "."`, so every `.swift` file in the project is compiled. No packages, no extensions.
@@ -30,6 +30,7 @@ does it), no cache of responses, no TeX typeset in a web view.
   lighter; for a tinted one, in grey on none, as iOS tints it), made from refdir's SVG with
   `rsvg-convert` and ImageMagick, the blue accent colour, iOS 26, Swift 5 language mode. UI
   text is in English.
+- `../.stignore` keeps the build files of Playgrounds on the iPad.
 - A sync may leave copies of files, such as Syncthing's `*.sync-conflict-*`. In `Sources/` they
   cause "invalid redeclaration" errors: delete them first.
 
@@ -45,7 +46,7 @@ does it), no cache of responses, no TeX typeset in a web view.
 ## Testing
 
 `Core.swift` builds on Linux (Swift 6.4 here). Its tests, at the end of the file under
-`#if os(Linux)`, run every section of `../spec/cases.json` as refdir's `tests/cases.rs` does, and what
+`#if os(Linux)`, run every section of `../../spec/cases.json` as refdir's `tests/cases.rs` does, and what
 needs folders (reading, adding, writing, files) on a temporary folder.
 
 ```sh
