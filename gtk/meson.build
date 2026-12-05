@@ -1,4 +1,4 @@
-project('refdir', version: '0.2.0', license: 'MIT', meson_version: '>= 0.59')
+project('refdir', version: '0.3.0', license: 'MIT', meson_version: '>= 0.59')
 
 id = 'net.xiupos.Refdir'
 datadir = get_option('datadir')

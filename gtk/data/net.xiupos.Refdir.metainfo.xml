@@ -37,6 +37,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.3.0" date="2026-12-06">
+      <description>
+        <p>Previews with Sushi, by the space bar. GNOME Shell's search finds the whole library. libadwaita 1.7 is enough.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-11-15"/>
   </releases>
 </component>
