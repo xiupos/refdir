@@ -23,9 +23,9 @@ ios-test:
     swiftc -parse-as-library ios/RefdirApp.swiftpm/Sources/Core.swift -o /tmp/refdir-ios-test && /tmp/refdir-ios-test
     swiftc -parse-as-library -typecheck ios/RefdirApp.swiftpm/Sources/Core.swift ios/RefdirApp.swiftpm/Sources/Fetch.swift
 
-# Build the iOS app with xtool, into ios/xtool/
-ios-build:
-    cd ios && xtool dev build
+# Build the iOS app with xtool, into ios-xtool/xtool/
+ios-xtool:
+    cd ios-xtool && xtool dev build
 
 # Build the Playgrounds project with Xcode, as the iPad does (macOS only)
 ios-xcode:

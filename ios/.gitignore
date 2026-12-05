@@ -1,7 +1,3 @@
 # Syncthing, which shares this folder with the iPad
 .stfolder
 .stversions/
-
-# xtool
-.build/
-xtool/

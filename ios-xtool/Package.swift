@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
 
-// For xtool: Playgrounds' own manifest needs AppleProductTypes, which only Apple has
+// xtool's manifest, as Playgrounds' needs AppleProductTypes; `Sources` links to the app's
 import PackageDescription
 
 let package = Package(
@@ -10,7 +10,7 @@ let package = Package(
     targets: [
         .target(
             name: "AppModule",
-            path: "RefdirApp.swiftpm/Sources",
+            path: "Sources",
             swiftSettings: [
                 .swiftLanguageMode(.v5),
                 .enableUpcomingFeature("BareSlashRegexLiterals"),

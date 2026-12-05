@@ -2,7 +2,3 @@
 .build
 .swiftpm
 *.xcuserstate
-// xtool's project, which Playgrounds would not understand, and its output
-/Package.swift
-/xtool.yml
-/xtool

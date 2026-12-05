@@ -1,4 +1,0 @@
-version: 1
-bundleID: net.xiupos.refdir
-iconPath: RefdirApp.swiftpm/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-skipLSP: true
