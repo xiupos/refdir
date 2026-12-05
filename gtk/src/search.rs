@@ -20,7 +20,7 @@ pub fn run() -> glib::ExitCode {
     let connection =
         gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).expect("the session bus");
     let main = glib::MainLoop::new(None, false);
-    // Long: a start is slow, and Shell drops a reply that comes after the next key
+    // Long: a start is slow
     let wait = {
         let main = main.clone();
         move || {
@@ -48,10 +48,10 @@ pub fn run() -> glib::ExitCode {
             *library.borrow_mut() = read();
         }
         let reply = match method {
-            "GetInitialResultSet" => Some(found(&library.borrow(), None, &strings(0)).to_variant()),
-            "GetSubsearchResultSet" => {
-                Some(found(&library.borrow(), Some(&strings(0)), &strings(1)).to_variant())
-            }
+            "GetInitialResultSet" => Some(found(&library.borrow(), &strings(0)).to_variant()),
+            // Not among the previous results: Shell gives none for a reply that came after the next key,
+            // and longer terms only narrow
+            "GetSubsearchResultSet" => Some(found(&library.borrow(), &strings(1)).to_variant()),
             "GetResultMetas" => Some(metas(&library.borrow(), &strings(0)).to_variant()),
             "ActivateResult" => {
                 app_action(
@@ -72,10 +72,21 @@ pub fn run() -> glib::ExitCode {
         gio::DBusNodeInfo::for_xml(INTERFACE).unwrap().lookup_interface("org.gnome.Shell.SearchProvider2");
     connection.register_object(PATH, &info.unwrap()).method_call(call).build().expect("the search's object");
     // The name after the object: the call that started the service comes once the name is owned, which
-    // `gio::Application` does before `startup`
-    let flags = gio::BusNameOwnerFlags::DO_NOT_QUEUE;
-    let quit = main.clone();
-    let _name = gio::bus_own_name_on_connection(&connection, BUS, flags, |_, _| {}, move |_, _| quit.quit());
+    // `gio::Application` does before `startup`. Not `bus_own_name`: gio-rs panics when the bus closes
+    let owner = connection.call_sync(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "RequestName",
+        Some(&(BUS, 4u32).to_variant()), // DO_NOT_QUEUE
+        None,
+        gio::DBusCallFlags::NONE,
+        -1,
+        gio::Cancellable::NONE,
+    );
+    if owner.ok().and_then(|r| r.get::<(u32,)>()) != Some((1,)) {
+        return glib::ExitCode::FAILURE;
+    }
     main.run();
     glib::ExitCode::SUCCESS
 }
@@ -107,11 +118,9 @@ fn read() -> Library {
     super::folder(&super::settings()).and_then(|f| Library::read(&f).ok()).unwrap_or_default()
 }
 
-fn found(library: &Library, among: Option<&[String]>, terms: &[String]) -> Vec<String> {
+fn found(library: &Library, terms: &[String]) -> Vec<String> {
     let search = terms.join(" ");
-    let entries =
-        library.entries.iter().filter(|e| among.is_none_or(|keys| keys.iter().any(|k| k == e.key())));
-    entries.filter(|e| e.matches(&search)).map(|e| e.key().to_owned()).collect()
+    library.entries.iter().filter(|e| e.matches(&search)).map(|e| e.key().to_owned()).collect()
 }
 
 fn metas(library: &Library, keys: &[String]) -> Vec<HashMap<String, glib::Variant>> {
