@@ -33,7 +33,7 @@ The library is `--library DIR` or `$REFDIR`. Exit status: 0; 1 if something was 
 
 ## Building
 
-Rust 1.88+. The app needs GTK 4.12+ and libadwaita 1.8+.
+Rust 1.93+. The app needs GTK 4.12+ and libadwaita 1.7+.
 
 ```sh
 cargo install --path refdir                                # the command only
