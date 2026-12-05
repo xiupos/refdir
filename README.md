@@ -31,6 +31,10 @@ The library is `--library DIR` or `$REFDIR`. Exit status: 0; 1 if something was 
 
 `refdir-gtk` does the same for GNOME, and answers GNOME Shell's search when installed with Meson.
 
+## Installing
+
+[Releases](https://github.com/xiupos/refdir/releases) have a Flatpak bundle, a `.deb` for Debian 13, Ubuntu 26.04, or newer, and an unsigned `.ipa` to sideload.
+
 ## Building
 
 Rust 1.93+. The app needs GTK 4.12+ and libadwaita 1.7+.

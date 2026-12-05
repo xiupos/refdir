@@ -1,0 +1,35 @@
+id: net.xiupos.Refdir
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: refdir-gtk
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+  # The library folder is kept as a path, which a portal's grant would not outlast
+  - --filesystem=home
+  - --talk-name=org.gnome.NautilusPreviewer
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  # Cargo fetches the crates: not for Flathub, which builds offline
+  build-args:
+    - --share=network
+modules:
+  - name: refdir
+    buildsystem: meson
+    subdir: gtk
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - target
+          - build
+          - dist
+          - gtk/build
+          - ios
+          - ios-xtool
