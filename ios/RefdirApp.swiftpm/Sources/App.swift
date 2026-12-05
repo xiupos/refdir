@@ -173,7 +173,9 @@ final class Store {
         do {
             let bibs = id.hasPrefix("@") ? try Bib.parse(id) : [try await Fetch.find(id)]
             guard !bibs.isEmpty else { throw Failure("It has no BibTeX entry.") }
-            let (added, refused) = await Task.detached { addEntries(folder, bibs) }.value
+            // Destructured apart: xtool's compiler finds `detached` ambiguous otherwise
+            let result = await Task.detached { addEntries(folder, bibs) }.value
+            let (added, refused) = result
             await reload()
             if let first = refused.first {
                 error = added.isEmpty && refused.count == 1
