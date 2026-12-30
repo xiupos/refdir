@@ -1,6 +1,6 @@
 # Refdir
 
-References as a folder of BibTeX entries and their PDFs. No database: any sync can carry it.
+A file-based reference library: a folder of BibTeX entries and their PDFs. No database: any sync can carry it.
 
 | | |
 |---|---|
