@@ -1,6 +1,6 @@
 # Refdir
 
-A file-based reference library: a folder of BibTeX entries and their PDFs. No database: any sync can carry it.
+A file-based reference library. It is a folder of BibTeX entries and their PDFs, with no database, so any sync can carry it.
 
 | | |
 |---|---|
@@ -21,7 +21,7 @@ refdir open Maldacena:1997re
 refdir bib main.aux > refs.bib    # adds the cited keys the library lacks
 ```
 
-`refdir --help` has the rest. Exit status: 0; 1 if something was not found or done; 2 if the command could not run.
+`refdir --help` has the rest. The exit status is 1 if something was not found or done, and 2 if the command could not run.
 
 ## Installing
 

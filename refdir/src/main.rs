@@ -10,7 +10,7 @@ use std::time::Duration;
 /// INSPIRE allows about 15 requests per 5 seconds
 const PAUSE: Duration = Duration::from_millis(350);
 
-/// A library of references: a folder of BibTeX entries
+/// A file-based reference library
 #[derive(Parser)]
 #[command(name = "refdir", version)]
 struct Cli {
@@ -25,7 +25,7 @@ struct Cli {
 enum Command {
     /// Add papers from INSPIRE, or entries from a .bib file
     Add {
-        /// An arXiv number, DOI, texkey, or link; a .bib file, or - for standard input
+        /// An arXiv number, DOI, texkey, link, or .bib file, or - for standard input
         #[arg(required = true)]
         ids: Vec<String>,
         /// Download each paper's PDF from arXiv too
@@ -45,7 +45,7 @@ enum Command {
         #[arg(long)]
         write: bool,
     },
-    /// List the entries: key, first author, year, title
+    /// List the entries with their first author, year, and title
     Ls,
     /// List the entries that have every word
     Find {
