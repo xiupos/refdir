@@ -23,41 +23,43 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Add the paper each identifier finds: an arXiv number or link, a DOI or link, a texkey, or an
-    /// INSPIRE link. A .bib file, or - for standard input, adds its entries as they are
+    /// Add papers from INSPIRE, or entries from a .bib file
     Add {
+        /// An arXiv number, DOI, texkey, or link; a .bib file, or - for standard input
         #[arg(required = true)]
         ids: Vec<String>,
         /// Download each paper's PDF from arXiv too
         #[arg(long)]
         pdf: bool,
     },
-    /// Write BibTeX: of the entries a .aux file cites, adding from INSPIRE those the library lacks,
-    /// by their keys; without one, of every entry
-    Bib { aux: Option<PathBuf> },
-    /// Get entries again from INSPIRE, keeping their keys, tags, and notes, and show the fields
-    /// that change (+added ~changed -removed): those with the keys given, or all. Writes nothing
-    /// without --write
+    /// Write the BibTeX of every entry, or of those a .aux file cites
+    Bib {
+        /// The keys it cites that the library lacks are added from INSPIRE
+        aux: Option<PathBuf>,
+    },
+    /// Show what INSPIRE has changed (+added ~changed -removed)
     Update {
+        /// The entries to look at, or all
         keys: Vec<String>,
-        /// Write the entries that change
+        /// Write the changes, keeping keys, tags, and notes
         #[arg(long)]
         write: bool,
     },
     /// List the entries: key, first author, year, title
     Ls,
-    /// List the entries that have every word, ignoring case and marks
+    /// List the entries that have every word
     Find {
         #[arg(required = true)]
         words: Vec<String>,
     },
-    /// Show an entry's tags, or change them: +TAG adds one, -TAG removes one
+    /// Show or change an entry's tags
     Tag {
         key: String,
+        /// +TAG adds one, -TAG removes one
         #[arg(allow_hyphen_values = true)]
         changes: Vec<String>,
     },
-    /// List the tags, with how many entries have each; or rename one in every entry, or remove it
+    /// List, rename, or remove tags
     Tags {
         #[arg(long, num_args = 2, value_names = ["OLD", "NEW"])]
         rename: Option<Vec<String>>,
@@ -66,8 +68,10 @@ enum Command {
     },
     /// Open an entry's PDF, or else its folder
     Open { key: String },
-    /// List what is wrong in the library: a paper twice, a key twice, a title or names missing,
-    /// an entry.bib that cannot be read, and the files Syncthing kept in a conflict
+    /// List what is wrong in the library
+    ///
+    /// A paper or a key twice, a title or names missing, an unreadable entry.bib, and Syncthing's
+    /// conflicts.
     Check,
 }
 
